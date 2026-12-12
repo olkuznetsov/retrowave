@@ -18,7 +18,7 @@
 }
 .range .active { background: rgba(110, 203, 245, 0.15); color: var(--text-primary); }
 
-.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-md); margin-top: var(--space-lg); }
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-md); margin-top: var(--space-lg); }
 .tiles div { display: flex; flex-direction: column; padding: var(--space-md); border: 1px solid var(--panel-border); border-radius: var(--radius-md); background: var(--panel-bg-light); }
 .tiles b { font-family: var(--font-heading); font-size: 2rem; color: var(--text-primary); }
 .tiles span { font-size: 0.8rem; color: var(--text-muted); }
@@ -40,3 +40,6 @@
 @media (max-width: 600px) {
   .tiles { grid-template-columns: 1fr; }
 }
+.wide { display: flex; flex-direction: column; gap: var(--space-md); margin-top: var(--space-md); }
+.wide td { white-space: normal; word-break: break-word; }
+@media (max-width: 800px) { .tiles { grid-template-columns: repeat(2, 1fr); } }

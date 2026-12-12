@@ -17,7 +17,7 @@ const table = (title, rows) => {
 
 console.log(`RetroWave stats since ${since} (${days} days, UTC)`);
 table('Per day', sql(`SELECT day, SUM(type = 'view') AS views, COUNT(DISTINCT CASE WHEN type = 'view' THEN visitor END) AS visitors,
-  SUM(type = 'play') AS plays FROM events WHERE day >= $SINCE GROUP BY day ORDER BY day`));
+  SUM(type = 'play') AS plays, SUM(type = 'error') AS errors FROM events WHERE day >= $SINCE GROUP BY day ORDER BY day`));
 table('Plays by source', sql(`SELECT source, COUNT(*) AS plays FROM events WHERE type = 'play' AND day >= $SINCE GROUP BY source ORDER BY plays DESC`));
 table('Top games', sql(`SELECT console, COALESCE(title, game) AS game, source, COUNT(*) AS plays FROM events WHERE type = 'play' AND day >= $SINCE
   GROUP BY console, 2, source ORDER BY plays DESC LIMIT 20`));
@@ -27,3 +27,5 @@ table('Devices (visitor-days)', sql(`SELECT device, COUNT(DISTINCT day || visito
 table('Referrers', sql(`SELECT ref, COUNT(*) AS views FROM events WHERE type = 'view' AND ref IS NOT NULL AND day >= $SINCE
   GROUP BY ref ORDER BY views DESC LIMIT 15`));
 table('Pages', sql(`SELECT path, COUNT(*) AS views FROM events WHERE type = 'view' AND day >= $SINCE GROUP BY path ORDER BY views DESC LIMIT 15`));
+table('Emulator errors', sql(`SELECT kind, message, console, core, browser, COUNT(*) AS count, MAX(day) AS last FROM events
+  WHERE type = 'error' AND day >= $SINCE GROUP BY kind, message, console, core, browser ORDER BY count DESC LIMIT 20`));

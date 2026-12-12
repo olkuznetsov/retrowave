@@ -83,6 +83,7 @@ async function saveState({ state }) {
     say('Saved · synced to cloud');
   } catch (err) {
     console.error('Save failed:', err);
+    reportError('save-failed', `save: ${err?.message || err}`);
     say(savedLocally ? 'Saved on this device · cloud sync failed' : 'Save failed');
   }
 }
@@ -114,6 +115,7 @@ async function loadState() {
     say(`Loaded save from ${when(pick.savedAt)}`);
   } catch (err) {
     console.error('Load failed:', err);
+    reportError('save-failed', `load: ${err?.message || err}`);
     say('Could not load the save');
   }
 }
@@ -326,9 +328,77 @@ function loadEmulatorScript() {
 const overlay = document.getElementById('tap-overlay');
 
 function startEmulator() {
+  catchStartErrors();
   configureEmulator();
   loadEmulatorScript();
+  // Still loading after 3 minutes → report where it got stuck (download %, core, …)
+  setTimeout(() => {
+    const e = emu();
+    if (unloading || e?.started || e?.failedToStart) return;
+    const stage = document.querySelector('.ejs_loading_text')?.innerText || (e ? 'emulator created' : 'loader not run');
+    reportError('timeout', `not started after 3 min: ${stage}${document.hidden ? ' (tab hidden)' : ''}`);
+  }, 180000);
 }
+
+// ---------- error reports (R8.2) ----------
+// Anonymous, via the stats endpoint. At most 5 per page, no repeats, and the player's own file name is cut out.
+
+let reportsLeft = 5;
+let unloading = false;
+const reported = new Set();
+window.addEventListener('pagehide', () => { unloading = true; });
+window.addEventListener('beforeunload', () => { unloading = true; });
+
+function reportError(kind, message) {
+  let text = String(message ?? '').trim() || '(no message)';
+  if (ownFile?.name) text = text.split(ownFile.name).join('<file>');
+  text = text.slice(0, 300);
+  if (!reportsLeft || reported.has(kind + text)) return;
+  reportsLeft--;
+  reported.add(kind + text);
+  track('error', {
+    kind,
+    message: text,
+    console: consoleId,
+    game: gameId && (!isOwn || recognised) ? gameId : null,
+    source: !isOwn ? 'catalog' : recognised ? 'recognised' : 'own',
+    core: params.get('core'),
+  });
+}
+
+// EmulatorJS reports every failed start (network, core, "Failed to start game", old GPU driver…) through
+// startGameError — patch it as the class is defined, before the loader creates the emulator
+function catchStartErrors() {
+  let EmulatorJSClass = window.EmulatorJS;
+  Object.defineProperty(window, 'EmulatorJS', {
+    configurable: true,
+    get: () => EmulatorJSClass,
+    set(cls) {
+      const original = cls?.prototype?.startGameError;
+      if (original && !original.reported) {
+        cls.prototype.startGameError = function startGameError(message) {
+          reportError('start-failed', message);
+          return original.call(this, message);
+        };
+        cls.prototype.startGameError.reported = true;
+      }
+      EmulatorJSClass = cls;
+    },
+  });
+}
+
+const NOISE = /Wake Lock|ResizeObserver|NotAllowedError|AbortError|play\(\) request/i;
+window.addEventListener('error', (e) => {
+  if (unloading || exited || NOISE.test(e.message || '')) return;
+  const where = e.filename ? ` @ ${e.filename.split(/[?#]/)[0].split('/').pop()}:${e.lineno}` : '';
+  reportError('js-error', `${e.message || e.error?.name || 'error'}${where}`);
+});
+window.addEventListener('unhandledrejection', (e) => {
+  const r = e.reason;
+  const text = r?.message || (r?.errno ? `ErrnoError ${r.errno}` : String(r));
+  if (unloading || exited || NOISE.test(text) || NOISE.test(r?.name || '')) return;
+  reportError('js-error', `unhandled: ${text}`);
+});
 
 // Mobile waits for a tap (unlocks iOS audio) before loading EmulatorJS; desktop starts at once
 function tapToPlay() {

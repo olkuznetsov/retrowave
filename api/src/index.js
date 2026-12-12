@@ -11,7 +11,8 @@
 //   PUT    /cards/:console/:game              ← raw body (gzip), header X-Card-Hash = sha256 of the raw card
 //                                               (the replaced card is kept as memcard.prev)
 //
-//   POST   /event                             ← { type: view|play, path?, console?, game?, source?, title?, ref? } — anonymous stats,
+//   POST   /event                             ← { type: view|play|error, path?, console?, game?, source?, title?, ref?,
+//                                                 kind?, message?, core? } — anonymous stats,
 //                                               no auth, no cookies; stored without IP or account (R8.1)
 //   GET    /stats?days=30                     → aggregates — admins only (Firebase uid in the ADMIN_UIDS secret)
 //
@@ -78,7 +79,8 @@ async function route(request, env) {
 
 // ---------- anonymous stats ----------
 
-const EVENT_TYPES = new Set(['view', 'play']);
+const EVENT_TYPES = new Set(['view', 'play', 'error']);
+const ERROR_KINDS = new Set(['start-failed', 'timeout', 'js-error', 'save-failed']);
 const SOURCES = new Set(['catalog', 'recognised', 'own']);
 const BOTS = /bot|crawl|spider|slurp|preview|headless|lighthouse|monitor|curl|wget|python|node-fetch/i;
 const SITE_HOSTS = /(^|\.)retrowave\.(pages\.dev|askuznetsov6996\.workers\.dev)$|^localhost$/;
@@ -99,6 +101,7 @@ async function recordEvent(request, env) {
     return ok;
   }
   if (!EVENT_TYPES.has(body.type)) return ok;
+  if (body.type === 'error' && !ERROR_KINDS.has(body.kind)) return ok;
 
   const clean = (v, re, max = 64) => (typeof v === 'string' && v.length <= max && re.test(v) ? v : null);
   const now = Date.now();
@@ -106,6 +109,10 @@ async function recordEvent(request, env) {
   const ip = request.headers.get('CF-Connecting-IP') || '';
   const visitor = (await sha256hex(`${env.STATS_SALT || 'dev'}|${day}|${ip}|${ua}`)).slice(0, 16);
   const device = /iPad|Tablet/i.test(ua) ? 'tablet' : /Mobi|iPhone|Android/i.test(ua) ? 'mobile' : 'desktop';
+  const isError = body.type === 'error';
+  const message = isError && typeof body.message === 'string'
+    ? body.message.replace(/(https?:|blob:)[^\s)'"]+/g, (u) => u.split(/[?#]/)[0].split('/').pop() || 'url').slice(0, 300)
+    : null;
   let ref = null;
   try {
     const host = body.ref ? new URL(body.ref).hostname : null;
@@ -113,7 +120,8 @@ async function recordEvent(request, env) {
   } catch { /* not a URL */ }
 
   await env.STATS.prepare(
-    'INSERT INTO events (ts, day, type, path, console, game, source, country, device, ref, visitor, title) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    `INSERT INTO events (ts, day, type, path, console, game, source, country, device, ref, visitor, title, kind, message, core, browser)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).bind(
     now, day, body.type,
     clean(body.path, /^\/[\w\-./]*$/, 200),
@@ -123,11 +131,23 @@ async function recordEvent(request, env) {
     request.cf?.country || null,
     device, ref, visitor,
     body.source === 'recognised' && typeof body.title === 'string' ? body.title.slice(0, 120) : null,
+    isError ? body.kind : null,
+    message,
+    isError ? clean(body.core, /^[a-z0-9_]+$/) : null,
+    isError ? browserOf(ua) : null,
   ).run();
 
   // Keep about a year
   if (Math.random() < 0.002) await env.STATS.prepare('DELETE FROM events WHERE ts < ?').bind(now - 400 * 864e5).run();
   return ok;
+}
+
+function browserOf(ua) {
+  const os = /iPhone|iPad|iPod/.test(ua) ? 'iOS' : /Android/.test(ua) ? 'Android' : /Mac OS X/.test(ua) ? 'Mac'
+    : /Windows/.test(ua) ? 'Windows' : /Linux|CrOS/.test(ua) ? 'Linux' : 'other';
+  const name = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox|FxiOS/.test(ua) ? 'Firefox'
+    : /Chrome|CriOS/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : 'other';
+  return `${name} ${os}`;
 }
 
 async function statsSummary(request, env, url) {
@@ -138,9 +158,9 @@ async function statsSummary(request, env, url) {
   const days = Math.min(Math.max(Number(url.searchParams.get('days')) || 30, 1), 400);
   const since = new Date(Date.now() - (days - 1) * 864e5).toISOString().slice(0, 10);
   const q = (sql) => env.STATS.prepare(sql).bind(since).all().then(r => r.results);
-  const [perDay, topGames, sources, countries, devices, refs, pages] = await Promise.all([
+  const [perDay, topGames, sources, countries, devices, refs, pages, errors, recentErrors] = await Promise.all([
     q(`SELECT day, SUM(type = 'view') AS views, COUNT(DISTINCT CASE WHEN type = 'view' THEN visitor END) AS visitors,
-              SUM(type = 'play') AS plays FROM events WHERE day >= ? GROUP BY day ORDER BY day`),
+              SUM(type = 'play') AS plays, SUM(type = 'error') AS errors FROM events WHERE day >= ? GROUP BY day ORDER BY day`),
     q(`SELECT console, game, source, MAX(title) AS title, COUNT(*) AS plays FROM events WHERE type = 'play' AND day >= ?
        GROUP BY console, game, source ORDER BY plays DESC LIMIT 25`),
     q(`SELECT source, COUNT(*) AS plays FROM events WHERE type = 'play' AND day >= ? GROUP BY source ORDER BY plays DESC`),
@@ -148,8 +168,12 @@ async function statsSummary(request, env, url) {
     q(`SELECT device, COUNT(DISTINCT day || visitor) AS visitors FROM events WHERE day >= ? GROUP BY device ORDER BY visitors DESC`),
     q(`SELECT ref, COUNT(*) AS views FROM events WHERE type = 'view' AND ref IS NOT NULL AND day >= ? GROUP BY ref ORDER BY views DESC LIMIT 15`),
     q(`SELECT path, COUNT(*) AS views FROM events WHERE type = 'view' AND day >= ? GROUP BY path ORDER BY views DESC LIMIT 15`),
+    q(`SELECT kind, message, console, core, browser, COUNT(*) AS count, MAX(day) AS last FROM events
+       WHERE type = 'error' AND day >= ? GROUP BY kind, message, console, core, browser ORDER BY count DESC LIMIT 30`),
+    q(`SELECT ts, kind, message, console, game, title, source, core, browser, device, country FROM events
+       WHERE type = 'error' AND day >= ? ORDER BY ts DESC LIMIT 30`),
   ]);
-  return json({ days, since, perDay, topGames, sources, countries, devices, refs, pages });
+  return json({ days, since, perDay, topGames, sources, countries, devices, refs, pages, errors, recentErrors });
 }
 
 async function sha256hex(text) {

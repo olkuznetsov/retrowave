@@ -64,12 +64,13 @@ export default function StatsPage() {
         <div><b>{sum('views')}</b><span>page views</span></div>
         <div><b>{sum('visitors')}</b><span>visitor-days</span></div>
         <div><b>{sum('plays')}</b><span>game starts</span></div>
+        <div><b>{sum('errors')}</b><span>emulator errors</span></div>
       </div>
 
       <h2>Per day</h2>
       <div className={styles.chart}>
         {d.perDay.map(r => (
-          <div key={r.day} className={styles.barCol} title={`${r.day}: ${r.views} views, ${r.visitors} visitors, ${r.plays} plays`}>
+          <div key={r.day} className={styles.barCol} title={`${r.day}: ${r.views} views, ${r.visitors} visitors, ${r.plays} plays, ${r.errors || 0} errors`}>
             <div className={styles.bar} style={{ height: `${((r.views || 0) / maxViews) * 100}%` }} />
             <span>{r.day.slice(5)}</span>
           </div>
@@ -84,6 +85,18 @@ export default function StatsPage() {
         <Table title="Devices" rows={d.devices} cols={[['Device', r => r.device], ['Visitor-days', r => r.visitors]]} />
         <Table title="Referrers" rows={d.refs} cols={[['From', r => r.ref], ['Views', r => r.views]]} />
         <Table title="Pages" rows={d.pages} cols={[['Path', r => r.path || '?'], ['Views', r => r.views]]} />
+      </div>
+
+      <div className={styles.wide}>
+        <Table title="Emulator errors (grouped)" rows={d.errors || []} cols={[
+          ['Kind', r => r.kind], ['Message', r => r.message], ['Console', r => getConsole(r.console)?.shortName || r.console || '?'],
+          ['Core', r => r.core], ['Browser', r => r.browser], ['Last', r => r.last], ['Count', r => r.count],
+        ]} />
+        <Table title="Latest errors" rows={d.recentErrors || []} cols={[
+          ['When', r => new Date(r.ts).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' })],
+          ['Kind', r => r.kind], ['Message', r => r.message], ['Game', r => (r.game ? r.title || getGame(r.console, r.game)?.title || r.game : r.source === 'own' ? 'own file' : '—')],
+          ['Browser', r => `${r.browser || '?'} · ${r.device || '?'}`], ['Country', r => r.country || '?'],
+        ]} />
       </div>
     </div>
   );

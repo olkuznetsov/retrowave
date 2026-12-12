@@ -152,6 +152,8 @@ Consoles with `ownRom: false` in consoles.js (PSP, Sega CD, Saturn, 3DO) stay "c
 `npx wrangler d1 migrations apply retrowave-stats --remote --config api/wrangler.jsonc`). No cookies/IP/accounts; never
 send anything about a player's own unrecognised file. View: `/stats` (Firebase uid must be in the `ADMIN_UIDS` secret)
 or `npm run stats [-- days]`. Secrets on retrowave-api: `STATS_SALT`, `ADMIN_UIDS`. Privacy page: `public/privacy.html`.
+Emulator errors (type `error`: start-failed / timeout / js-error / save-failed) come from `reportError()` in
+src/emulator/main.js — it patches `EmulatorJS.prototype.startGameError` before the loader runs; keep own file names out.
 
 ## Adding games (no code change, no deploy)
 ```bash
