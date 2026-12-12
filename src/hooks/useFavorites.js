@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   getFirestore,
   collection,
@@ -7,7 +7,7 @@ import {
   deleteDoc,
   getDocs,
   serverTimestamp,
-} from 'firebase/firestore';
+} from 'firebase/firestore/lite'; // REST-only client: all we need is get/set/delete
 import { app } from '../firebase';
 import { useAuth } from './useAuth';
 
@@ -15,35 +15,27 @@ const db = getFirestore(app);
 
 export function useFavorites() {
   const { user } = useAuth();
-  const [favorites, setFavorites] = useState([]);
-  const [loading, setLoading] = useState(false);
-
-  // Load favorites
-  const loadFavorites = useCallback(async () => {
-    if (!user) {
-      setFavorites([]);
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const favsRef = collection(db, 'users', user.uid, 'favorites');
-      const snapshot = await getDocs(favsRef);
-      const favs = snapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data(),
-      }));
-      setFavorites(favs);
-    } catch (err) {
-      console.error('Error loading favorites:', err);
-    } finally {
-      setLoading(false);
-    }
-  }, [user]);
+  // Favorites as last fetched, tagged with whose they are — another uid means "not loaded yet"
+  const [loaded, setLoaded] = useState({ uid: null, list: [] });
+  const loading = Boolean(user) && loaded.uid !== user.uid;
+  const favorites = useMemo(() => (user && loaded.uid === user.uid ? loaded.list : []), [user, loaded]);
+  const setFavorites = useCallback((update) => {
+    setLoaded(prev => ({ ...prev, list: update(prev.list) }));
+  }, []);
 
   useEffect(() => {
-    loadFavorites();
-  }, [loadFavorites]);
+    if (!user) return undefined;
+    let cancelled = false;
+    getDocs(collection(db, 'users', user.uid, 'favorites'))
+      .then(snapshot => {
+        if (!cancelled) setLoaded({ uid: user.uid, list: snapshot.docs.map(d => ({ id: d.id, ...d.data() })) });
+      })
+      .catch(err => {
+        console.error('Error loading favorites:', err);
+        if (!cancelled) setLoaded({ uid: user.uid, list: [] });
+      });
+    return () => { cancelled = true; };
+  }, [user]);
 
   // Add to favorites
   const addFavorite = useCallback(async (consoleId, gameId) => {
@@ -57,7 +49,7 @@ export function useFavorites() {
     });
 
     setFavorites(prev => [...prev, { id: `${consoleId}_${gameId}`, consoleId, gameId }]);
-  }, [user]);
+  }, [user, setFavorites]);
 
   // Remove from favorites
   const removeFavorite = useCallback(async (consoleId, gameId) => {
@@ -67,7 +59,7 @@ export function useFavorites() {
     await deleteDoc(favRef);
 
     setFavorites(prev => prev.filter(f => f.id !== `${consoleId}_${gameId}`));
-  }, [user]);
+  }, [user, setFavorites]);
 
   // Check if a game is favorited
   const isFavorite = useCallback((consoleId, gameId) => {

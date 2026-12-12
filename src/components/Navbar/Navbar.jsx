@@ -17,12 +17,16 @@ export default function Navbar({ onLoginClick }) {
 
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
+  // Open "for" the current path, so navigating anywhere closes it (no effect needed)
+  const [menuOpenAt, setMenuOpenAt] = useState(null);
+  const menuOpen = menuOpenAt === location.pathname;
+  const setMenuOpen = (next) => {
+    const open = typeof next === 'function' ? next(menuOpen) : next;
+    setMenuOpenAt(open ? location.pathname : null);
+  };
   const searchRef = useRef(null);
   const menuRef = useRef(null);
 
-  // Close mobile menu on navigation
-  useEffect(() => { setMenuOpen(false); }, [location.pathname]);
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -41,7 +45,7 @@ export default function Navbar({ onLoginClick }) {
         setOpen(false);
       }
       if (menuRef.current && !menuRef.current.contains(e.target)) {
-        setMenuOpen(false);
+        setMenuOpenAt(null);
       }
     };
     document.addEventListener('mousedown', handler);
@@ -50,7 +54,7 @@ export default function Navbar({ onLoginClick }) {
 
   // Close on ESC
   useEffect(() => {
-    const handler = (e) => { if (e.key === 'Escape') { setOpen(false); setMenuOpen(false); } };
+    const handler = (e) => { if (e.key === 'Escape') { setOpen(false); setMenuOpenAt(null); } };
     document.addEventListener('keydown', handler);
     return () => document.removeEventListener('keydown', handler);
   }, []);

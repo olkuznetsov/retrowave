@@ -1,5 +1,16 @@
 import styles from './WaveBackground.module.css';
 
+// Random once per page load (not per render)
+const PARTICLES = Array.from({ length: 20 }, () => ({
+  left: `${Math.random() * 100}%`,
+  top: `${Math.random() * 100}%`,
+  animationDelay: `${Math.random() * 8}s`,
+  animationDuration: `${6 + Math.random() * 8}s`,
+  width: `${2 + Math.random() * 4}px`,
+  height: `${2 + Math.random() * 4}px`,
+  opacity: 0.1 + Math.random() * 0.3,
+}));
+
 export default function WaveBackground() {
   return (
     <div className={styles.waveContainer}>
@@ -41,20 +52,8 @@ export default function WaveBackground() {
 
       {/* Floating particles */}
       <div className={styles.particles}>
-        {Array.from({ length: 20 }).map((_, i) => (
-          <div
-            key={i}
-            className={styles.particle}
-            style={{
-              left: `${Math.random() * 100}%`,
-              top: `${Math.random() * 100}%`,
-              animationDelay: `${Math.random() * 8}s`,
-              animationDuration: `${6 + Math.random() * 8}s`,
-              width: `${2 + Math.random() * 4}px`,
-              height: `${2 + Math.random() * 4}px`,
-              opacity: 0.1 + Math.random() * 0.3,
-            }}
-          />
+        {PARTICLES.map((style, i) => (
+          <div key={i} className={styles.particle} style={style} />
         ))}
       </div>
     </div>

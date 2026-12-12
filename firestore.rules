@@ -1,0 +1,29 @@
+rules_version = '2';
+
+// RetroWave uses Firestore for favorites only (save states and memory cards live on R2 via retrowave-api).
+// Deploy: npm run deploy:rules  (needs `npx firebase-tools login` once)
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function isId(value) {
+      return value is string && value.matches('[a-z0-9-]{1,64}');
+    }
+
+    // users/{uid}/favorites/{consoleId}_{gameId} — written by src/hooks/useFavorites.js
+    match /users/{uid}/favorites/{favId} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['consoleId', 'gameId', 'addedAt'])
+        && isId(request.resource.data.consoleId)
+        && isId(request.resource.data.gameId)
+        && favId == request.resource.data.consoleId + '_' + request.resource.data.gameId
+        && request.resource.data.addedAt == request.time;
+    }
+
+    // Everything else — including the retired users/{uid}/saves — is closed.
+  }
+}

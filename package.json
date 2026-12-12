@@ -11,21 +11,21 @@
     "deploy:pages": "wrangler pages deploy dist --project-name retrowave --commit-dirty=true",
     "deploy:mirror": "wrangler deploy --config wrangler.mirror.jsonc",
     "deploy:api": "wrangler deploy --config api/wrangler.jsonc",
+    "deploy:rules": "npx -y firebase-tools@latest deploy --only firestore:rules",
     "upload": "node scripts/catalog-upload.mjs",
     "check:catalog": "node scripts/catalog-check.mjs",
     "lint": "eslint .",
     "preview": "vite preview"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1007.0",
-    "firebase": "^12.10.0",
+    "firebase": "^13.5.0",
     "framer-motion": "^12.35.2",
-    "howler": "^2.2.4",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-router-dom": "^7.13.1"
   },
   "devDependencies": {
+    "@aws-sdk/client-s3": "^3.1189.0",
     "@eslint/js": "^9.39.1",
     "@types/react": "^19.2.7",
     "@types/react-dom": "^19.2.3",

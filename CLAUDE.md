@@ -22,7 +22,7 @@ A retro gaming platform with a Final Fantasy X / PS2-era aesthetic. Users can pl
 | Styling | CSS Modules + custom theme vars (`src/styles/theme.css`) |
 | Emulation | EmulatorJS v4.2.3 (self-hosted on Cloudflare R2) |
 | Auth | Firebase Authentication (Google + Email/Password) |
-| Database | Cloud Firestore (favorites only) |
+| Database | Cloud Firestore (favorites only, via `firebase/firestore/lite`); rules in `firestore.rules` |
 | Save states + memory cards | Device: IndexedDB `retrowave/states`, `retrowave/cards`. Cloud: `retrowave-api` Worker (`api/`) → private R2 bucket `retrowave-saves`. Firebase Storage was never created (needs the paid plan) — don't use it |
 | ROM/asset storage | Cloudflare R2 (S3-compatible, public bucket) |
 | Hosting | Cloudflare Pages |
@@ -126,6 +126,8 @@ npm run dev
 npm run deploy          # build + Pages + Workers mirror
 npm run deploy:pages    # only Pages (dist must be built)
 npm run deploy:mirror   # only Workers mirror (wrangler.mirror.jsonc)
+npm run deploy:api      # retrowave-api Worker (cloud saves)
+npm run deploy:rules    # Firestore rules (needs `npx firebase-tools login` once)
 ```
 - The mirror serves the same `dist` as Workers static assets with SPA fallback.
 - No `_redirects` file: Workers rejects `/* /index.html 200` as an infinite loop, and Pages
@@ -148,3 +150,5 @@ See `ROADMAP.md` — the source of truth for work (audit of 12.12.2026, tasks R1
 - Consoles without games in catalog.json show as "Coming soon" in the carousel. If catalog.json
   can't be fetched the site still renders and the carousel says so.
 - NDS (melonds) and Saturn (yabause) cores are heavy and slow to load.
+- Bundle: pages + auth modal are `lazy()`; vendors split in `vite.config.js` (`react`, `firebase`, `firestore`, `motion`).
+  Keep Firestore out of the home page — import it only from code that pages load.

@@ -4,11 +4,12 @@ import styles from './EmulatorPlayer.module.css';
 
 // Safe for SSR/test environments — guard with typeof
 const isMobile = typeof navigator !== 'undefined' && /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+const countPads = () => (isMobile || !navigator.getGamepads ? 0 : Array.from(navigator.getGamepads()).filter(Boolean).length);
 
 export default function EmulatorPlayer({ game, consoleData, onExit }) {
   const [searchParams] = useSearchParams();
   const startState = searchParams.get('state'); // a save picked on the game page
-  const [gamepadCount, setGamepadCount] = useState(0);
+  const [gamepadCount, setGamepadCount] = useState(countPads);
 
   // Build emulator URL — memoize to avoid rebuilding on every render
   const emulatorUrl = useMemo(() => {
@@ -50,10 +51,8 @@ export default function EmulatorPlayer({ game, consoleData, onExit }) {
   // Gamepad detection — shows indicator when controller is connected
   useEffect(() => {
     if (isMobile) return;
-    const countPads = () => Array.from(navigator.getGamepads()).filter(Boolean).length;
     const onConnect = () => setGamepadCount(countPads());
     const onDisconnect = () => setGamepadCount(countPads());
-    setGamepadCount(countPads());
     window.addEventListener('gamepadconnected', onConnect);
     window.addEventListener('gamepaddisconnected', onDisconnect);
     return () => {

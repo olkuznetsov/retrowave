@@ -1,18 +1,11 @@
-import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import FavoriteButton from '../FavoriteButton/FavoriteButton';
+import GameCover from '../GameCover/GameCover';
 import SavesList from '../SavesList/SavesList';
 import styles from './GameInfo.module.css';
 
 export default function GameInfo({ game, consoleId, consoleName }) {
   const navigate = useNavigate();
-  const [coverError, setCoverError] = useState(false);
-
-  // Reset error state when game changes
-  useEffect(() => {
-    setCoverError(false);
-  }, [game?.id]);
-
   if (!game) {
     return (
       <div className={styles.gameInfo}>
@@ -35,19 +28,18 @@ export default function GameInfo({ game, consoleId, consoleName }) {
       {/* Cover Art */}
       <div className={styles.coverSection}>
         <div className={styles.coverArt}>
-          {game.cover && !coverError ? (
-            <img
-              src={game.cover}
-              alt={game.title}
-              className={styles.coverImage}
-              onError={() => setCoverError(true)}
-            />
-          ) : (
-            <div className={styles.coverPlaceholder}>
-              <span className={styles.coverTitle}>{game.title}</span>
-              <span className={styles.coverYear}>{game.year}</span>
-            </div>
-          )}
+          <GameCover
+            key={game.id}
+            src={game.cover}
+            alt={game.title}
+            className={styles.coverImage}
+            fallback={
+              <div className={styles.coverPlaceholder}>
+                <span className={styles.coverTitle}>{game.title}</span>
+                <span className={styles.coverYear}>{game.year}</span>
+              </div>
+            }
+          />
         </div>
       </div>
 
