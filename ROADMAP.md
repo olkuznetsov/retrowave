@@ -311,7 +311,9 @@
   без blur (щільніший фон), частинки без filter: blur, хвилі на своєму шарі, prefers-reduced-motion; (2) обкладинки:
   Spyro був PNG 1,8 МБ → JPEG 85 КБ, важкі (>100 КБ/>900 px) → 640 px (піксельні — nearest), усім Cache-Control тиждень
   (`COVER_CACHE`, upload відмовляє на обкладинку >300 КБ); (3) шрифти — з Google Fonts (@import, блокував
-  відмальовку) на @fontsource у бандлі: ще й Google не бачить відвідувачів; (4) Firebase Auth: initializeAuth без
-  popup-резолвера (src/lib/auth.js) — iframe apis.google.com вантажиться лише при вході через Google;
+  відмальовку) на @fontsource у бандлі: ще й Google не бачить відвідувачів; (4) Firebase Auth
+  (src/lib/auth.js): iframe apis.google.com на старті лише на телефонах і в Safari (там попап блокується, якщо
+  помічник не готовий до тапу — так задумано в самому Firebase, `_shouldInitProactively`); на комп'ютерних
+  Chrome/Firefox/Edge — лише при вході через Google;
   (5) preconnect + preload catalog.json; (6) підписи стрілок/точок каруселі, точки 24 px під палець.
   Лишається: r2.dev — HTTP/1.1, без стиснення, «не для продакшну» → лікується власним доменом на R2 (п. домену).
