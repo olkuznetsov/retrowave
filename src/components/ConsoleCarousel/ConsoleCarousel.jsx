@@ -103,7 +103,7 @@ export default function ConsoleCarousel() {
         <div className={`${styles.peekCard} ${styles.peekLeft}`} onClick={goPrev}>
           <div className={styles.peekImageWrap}>
             <div className={styles.consolePlaceholder} style={{ borderColor: CONSOLES[prevIndex].color }}>
-              {CONSOLES[prevIndex].shortName}
+              <img src={CONSOLES[prevIndex].image} alt={CONSOLES[prevIndex].shortName} className={styles.consoleArtSmall} />
             </div>
           </div>
         </div>
@@ -131,7 +131,7 @@ export default function ConsoleCarousel() {
                     boxShadow: `0 0 30px ${current.color}40`,
                   }}
                 >
-                  <span className={styles.consoleName}>{current.shortName}</span>
+                  <img src={current.image} alt={current.name} className={styles.consoleArt} />
                 </div>
               </div>
 
@@ -170,7 +170,7 @@ export default function ConsoleCarousel() {
         <div className={`${styles.peekCard} ${styles.peekRight}`} onClick={goNext}>
           <div className={styles.peekImageWrap}>
             <div className={styles.consolePlaceholder} style={{ borderColor: CONSOLES[nextIndex].color }}>
-              {CONSOLES[nextIndex].shortName}
+              <img src={CONSOLES[nextIndex].image} alt={CONSOLES[nextIndex].shortName} className={styles.consoleArtSmall} />
             </div>
           </div>
         </div>

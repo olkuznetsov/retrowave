@@ -1,0 +1,85 @@
+<!doctype html>
+<!--
+  Source of public/og-image.png (link preview, 1200x630). Regenerate with:
+  npm run render:images
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&family=Rajdhani:wght@500;600&display=block" rel="stylesheet" />
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1200px; height: 630px; overflow: hidden; }
+  body {
+    position: relative;
+    background:
+      radial-gradient(ellipse at 50% 0%, rgba(110, 203, 245, 0.18) 0%, transparent 60%),
+      linear-gradient(180deg, #0a1628 0%, #091b33 35%, #0d2847 70%, #0f3460 100%);
+    color: #e8f4fd;
+    font-family: 'Rajdhani', sans-serif;
+  }
+  .waves { position: absolute; left: 0; right: 0; bottom: 0; height: 240px; }
+  .content {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center;
+    padding-top: 78px;
+  }
+  .logo {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 104px;
+    letter-spacing: 6px;
+    background: linear-gradient(135deg, #6ecbf5, #9fc8f2 50%, #00d4ff);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 24px rgba(110, 203, 245, 0.35));
+  }
+  .logo .tilde { color: #5499b5; -webkit-text-fill-color: #5499b5; }
+  .tagline {
+    margin-top: 18px;
+    font-size: 40px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    color: #cedade;
+  }
+  .row {
+    margin-top: 44px;
+    display: flex; align-items: center; gap: 28px;
+  }
+  .console {
+    width: 132px; height: 132px;
+    border: 3px solid #1e5bbf;
+    border-radius: 22px;
+    background: rgba(10, 22, 40, 0.6);
+    box-shadow: 0 0 36px rgba(30, 91, 191, 0.45);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .console img { width: 88%; height: 88%; }
+  .games { display: flex; flex-direction: column; gap: 10px; }
+  .game {
+    font-size: 34px; font-weight: 600; letter-spacing: 1px;
+    color: #9fc8f2;
+  }
+  .game::before { content: '▸ '; color: #6ecbf5; }
+</style>
+</head>
+<body>
+  <svg class="waves" viewBox="0 0 1200 240" preserveAspectRatio="none">
+    <path d="M0 120 C200 60 400 180 600 120 S1000 60 1200 120 V240 H0 Z" fill="#1a4a7a" opacity="0.45"/>
+    <path d="M0 160 C220 110 420 210 640 160 S1020 110 1200 160 V240 H0 Z" fill="#5499b5" opacity="0.25"/>
+    <path d="M0 200 C240 165 460 235 700 200 S1040 165 1200 200 V240 H0 Z" fill="#6ecbf5" opacity="0.15"/>
+  </svg>
+  <div class="content">
+    <div class="logo"><span class="tilde">~</span> RetroWave <span class="tilde">~</span></div>
+    <div class="tagline">Retro console games — right in your browser</div>
+    <div class="row">
+      <div class="console"><img src="../public/images/consoles/ps1.svg" alt="" /></div>
+      <div class="games">
+        <div class="game">Spyro the Dragon</div>
+        <div class="game">Gran Turismo 1 &amp; 2</div>
+        <div class="game">Need for Speed</div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

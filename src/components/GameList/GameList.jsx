@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import FavoriteButton from '../FavoriteButton/FavoriteButton';
+import GameCover from '../GameCover/GameCover';
 import styles from './GameList.module.css';
 
 export default function GameList({ games, consoleId, selectedGameId, onSelectGame }) {
@@ -53,9 +54,16 @@ export default function GameList({ games, consoleId, selectedGameId, onSelectGam
               onClick={() => onSelectGame(game)}
             >
               <div className={styles.gameCover}>
-                <div className={styles.coverPlaceholder}>
-                  {game.title.substring(0, 2).toUpperCase()}
-                </div>
+                <GameCover
+                  src={game.cover}
+                  alt={game.title}
+                  className={styles.coverImage}
+                  fallback={
+                    <div className={styles.coverPlaceholder}>
+                      {game.title.substring(0, 2).toUpperCase()}
+                    </div>
+                  }
+                />
               </div>
               <div className={styles.gameCardInfo}>
                 <h4 className={styles.gameTitle}>{game.title}</h4>

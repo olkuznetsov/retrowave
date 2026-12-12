@@ -153,6 +153,20 @@
   transition: all var(--transition-normal);
 }
 
+.consoleArt {
+  width: 88%;
+  height: 88%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.consoleArtSmall {
+  width: 90%;
+  height: 90%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
 .consoleName {
   font-family: var(--font-accent);
   font-size: 1.6rem;

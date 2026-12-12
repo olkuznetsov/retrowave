@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { useFavorites } from '../hooks/useFavorites';
 import { getConsole, getGame } from '../data/consoles';
+import GameCover from '../components/GameCover/GameCover';
 import styles from './ProfilePage.module.css';
 
 export default function ProfilePage() {
@@ -64,7 +65,12 @@ export default function ProfilePage() {
                   onClick={() => navigate(`/console/${fav.consoleId}`)}
                 >
                   <div className={styles.favCover}>
-                    <span>{game.title.substring(0, 2).toUpperCase()}</span>
+                    <GameCover
+                      src={game.cover}
+                      alt={game.title}
+                      className={styles.favCoverImage}
+                      fallback={<span>{game.title.substring(0, 2).toUpperCase()}</span>}
+                    />
                   </div>
                   <div className={styles.favInfo}>
                     <h4 className={styles.favTitle}>{game.title}</h4>
