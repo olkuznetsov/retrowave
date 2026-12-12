@@ -125,25 +125,25 @@
     <div class="play-icon">
       <svg viewBox="0 0 24 24"><polygon points="5,3 19,12 5,21"/></svg>
     </div>
-    <div class="tap-text">Tap to Play</div>
+    <div class="tap-text" data-i18n="Tap to Play">Tap to Play</div>
   </div>
 
   <!-- Your own ROM (?own=1) -->
   <div id="own-overlay" class="hidden">
     <div class="box">
       <div class="console" id="own-console"></div>
-      <h1 id="own-title">Play your own ROM</h1>
+      <h1 id="own-title" data-i18n="Play your own ROM">Play your own ROM</h1>
       <div class="status" id="own-status"></div>
       <!-- Consoles that need a BIOS (Sega CD, Saturn, 3DO): the player's own dump, kept on this device only -->
       <div class="bios hidden" id="own-bios">
         <div id="own-bios-status"></div>
-        <label class="pick small">Choose BIOS file<input type="file" id="own-bios-file" hidden /></label>
+        <label class="pick small"><span data-i18n="Choose BIOS file">Choose BIOS file</span><input type="file" id="own-bios-file" hidden /></label>
       </div>
-      <label class="pick" id="own-pick">Choose a file<input type="file" id="own-file" hidden /></label>
-      <div class="hint">or drop it here · <span class="exts" id="own-exts"></span></div>
-      <div class="hint">The file stays on this device — nothing is uploaded.<br />Your saves are kept, and synced if you're signed in.</div>
+      <label class="pick" id="own-pick"><span data-i18n="Choose a file">Choose a file</span><input type="file" id="own-file" hidden /></label>
+      <div class="hint"><span data-i18n="or drop it here">or drop it here</span> · <span class="exts" id="own-exts"></span></div>
+      <div class="hint"><span data-i18n="The file stays on this device — nothing is uploaded.">The file stays on this device — nothing is uploaded.</span><br /><span data-i18n="Your saves are kept, and synced if you're signed in.">Your saves are kept, and synced if you're signed in.</span></div>
       <div class="error" id="own-error"></div>
-      <div class="credit">Games recognised with <a id="own-credit" target="_blank" rel="noopener"></a></div>
+      <div class="credit"><span data-i18n="Games recognised with">Games recognised with</span> <a id="own-credit" target="_blank" rel="noopener"></a></div>
     </div>
   </div>
 
