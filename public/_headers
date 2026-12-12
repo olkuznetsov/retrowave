@@ -1,0 +1,10 @@
+# Cloudflare Pages + Workers static assets: response headers by path.
+# The player page is cross-origin isolated so multi-threaded cores (PSP/PPSSPP) get SharedArrayBuffer.
+# "credentialless" lets it keep loading R2/CDN files without extra headers (Chrome, Edge, Firefox; Safari ignores it).
+# Only the player — the main site stays as it is (Firebase sign-in popups need a normal opener).
+/emulator.html
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: credentialless
+/emulator
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: credentialless

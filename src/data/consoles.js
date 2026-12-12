@@ -119,7 +119,9 @@ export const CONSOLES = [
   },
   {
     id: 'psp',
-    ownRom: false, // needs threads (COOP/COEP headers) — not enabled
+    // PPSSPP needs threads → SharedArrayBuffer → a cross-origin isolated page (public/_headers). So it runs
+    // full-page, never in the iframe, and not in Safari (no COEP: credentialless there).
+    threads: true,
     name: 'PlayStation Portable',
     shortName: 'PSP',
     core: 'ppsspp',

@@ -3,8 +3,22 @@ import react from '@vitejs/plugin-react'
 import { resolve } from 'node:path'
 
 // https://vite.dev/config/
+// Dev server: the same isolation headers as public/_headers gives the player page in production
+const isolatePlayer = {
+  name: 'isolate-player',
+  configureServer(server) {
+    server.middlewares.use((req, res, next) => {
+      if (/^\/emulator(\.html)?(\?|$)/.test(req.url)) {
+        res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+        res.setHeader('Cross-Origin-Embedder-Policy', 'credentialless');
+      }
+      next();
+    });
+  },
+};
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), isolatePlayer],
   build: {
     rollupOptions: {
       // Two pages: the React site and the standalone player (EmulatorJS + save states)

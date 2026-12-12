@@ -139,7 +139,9 @@ npm run deploy:rules    # Firestore rules (needs `npx firebase-tools login` once
 `/play/<console>/own` → `emulator.html?own=1&exts=…`: the player page shows its own file picker / drop zone
 (same in the desktop iframe and on mobile — the File never leaves the page), then plays it via `EJS_gameUrl = File`.
 Game id = `own-<slug of file name>-<size base36>`, so saves/memory cards/cloud follow the same file on any device.
-Consoles with `ownRom: false` in consoles.js (PSP) stay "coming soon". Sega CD, Saturn and 3DO have `ownBios`:
+PSP (`threads: true`) needs SharedArrayBuffer: `public/_headers` makes only the player page cross-origin isolated
+(COOP same-origin + COEP credentialless — Safari doesn't support credentialless, so no PSP there), and such consoles
+always run full-page (isolation can't reach an iframe in the normal site). The dev server sets the same headers. Sega CD, Saturn and 3DO have `ownBios`:
 the picker asks once for the player's own BIOS (IndexedDB `retrowave/bios`, never uploaded) and hands it to EmulatorJS
 as a blob: zip (`src/lib/zip.js`) whose entries carry the names the core looks for — EmulatorJS names a plain blob
 URL after its UUID and can't take a File for the BIOS.

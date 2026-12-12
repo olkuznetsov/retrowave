@@ -9,6 +9,9 @@ const countPads = () => (isMobile || !navigator.getGamepads ? 0 : Array.from(nav
 
 export default function EmulatorPlayer({ game, consoleData, onExit }) {
   const [searchParams] = useSearchParams();
+  // Full-page player (no iframe): mobile (iOS blocks WebGL in iframes) and multi-threaded cores (PSP) —
+  // cross-origin isolation can't reach an iframe inside the normal, non-isolated site page
+  const fullPage = isMobile || Boolean(consoleData.threads);
   const startState = searchParams.get('state'); // a save picked on the game page
   const [gamepadCount, setGamepadCount] = useState(countPads);
   // Controls help: opens by itself the first time someone plays on this browser, then via the ? button
@@ -65,7 +68,7 @@ export default function EmulatorPlayer({ game, consoleData, onExit }) {
 
   // On mobile: navigate directly to emulator.html (avoids iOS WebGL-in-iframe block)
   useEffect(() => {
-    if (isMobile) {
+    if (fullPage) {
       window.location.replace(emulatorUrl); // no /play entry left in history to bounce back into
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -75,7 +78,7 @@ export default function EmulatorPlayer({ game, consoleData, onExit }) {
 
   // ESC to exit (desktop only)
   useEffect(() => {
-    if (isMobile) return;
+    if (fullPage) return;
     const handleKey = (e) => {
       if (e.key !== 'Escape') return;
       if (helpOpen) closeHelp();
@@ -83,11 +86,11 @@ export default function EmulatorPlayer({ game, consoleData, onExit }) {
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [onExit, helpOpen]);
+  }, [onExit, helpOpen, fullPage]);
 
   // Gamepad detection — shows indicator when controller is connected
   useEffect(() => {
-    if (isMobile) return;
+    if (fullPage) return;
     const onConnect = () => setGamepadCount(countPads());
     const onDisconnect = () => setGamepadCount(countPads());
     window.addEventListener('gamepadconnected', onConnect);
@@ -96,10 +99,10 @@ export default function EmulatorPlayer({ game, consoleData, onExit }) {
       window.removeEventListener('gamepadconnected', onConnect);
       window.removeEventListener('gamepaddisconnected', onDisconnect);
     };
-  }, []);
+  }, [fullPage]);
 
-  // Mobile: show loading state while redirecting
-  if (isMobile) {
+  // Full-page player: show a loading state while redirecting
+  if (fullPage) {
     return (
       <div className={styles.playerContainer}>
         <div className={styles.mobileRedirect}>

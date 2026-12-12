@@ -332,6 +332,8 @@ function configureEmulator() {
       'save-save-interval': '60',
       ...(core === 'pcsx_rearmed' ? { pcsx_rearmed_aspect_ratio: '16:9' } : {}),
     },
+    // Multi-threaded cores (PSP/PPSSPP) — needs this page cross-origin isolated (public/_headers)
+    EJS_threads: Boolean(getConsole(consoleId)?.threads),
     EJS_onSaveState: saveState,
     EJS_onLoadState: loadState,
     EJS_onGameStart: onGameStart,
@@ -583,6 +585,14 @@ function pickOwnRom(hint) {
   input.accept = exts.join(',');
   overlay.classList.add('hidden');
   panel.classList.remove('hidden');
+  if (getConsole(consoleId)?.threads && !window.crossOriginIsolated) {
+    // Without isolation there's no SharedArrayBuffer, and the core can't start — say why instead of failing later
+    document.getElementById('own-pick').classList.add('disabled');
+    error.textContent = `${getConsole(consoleId).shortName} needs Chrome, Edge or Firefox on a computer or Android — `
+      + 'Safari (and every browser on iPhone and iPad) can\'t run its emulator yet.';
+    reportError('start-failed', 'threads core: page not cross-origin isolated');
+    return;
+  }
   if (ownBiosSpec) {
     wireBiosPicker();
     showBiosStatus();
