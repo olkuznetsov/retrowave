@@ -59,6 +59,10 @@ export default function ConsolePage() {
               <h2>No {consoleData.shortName} games in our library yet</h2>
               <p>Play your own: pick a {exts} file — it stays on your device, nothing is uploaded.
                 Saves work as usual and sync to the cloud when you're signed in.</p>
+              {consoleData.ownBios && (
+                <p>{consoleData.shortName} also needs its BIOS ({consoleData.ownBios.files[0]}) — you pick your own
+                  dump once, and it's kept on this device only.</p>
+              )}
               <button type="button" className={`btn-ffx ${styles.ownBtnBig}`} onClick={playOwn}>
                 Play your own ROM
               </button>

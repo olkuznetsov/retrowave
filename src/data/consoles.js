@@ -146,28 +146,29 @@ export const CONSOLES = [
   },
   {
     id: 'segacd',
-    ownRom: false, // needs a BIOS — none on R2
+    // Bring your own BIOS: stored only on the player's device; written under every name the core may look for
+    ownBios: { label: 'Sega CD / Mega-CD BIOS', size: 131072, files: ['bios_CD_U.bin', 'bios_CD_E.bin', 'bios_CD_J.bin'] },
     name: 'Sega CD',
     shortName: 'Sega CD',
     core: 'genesis_plus_gx',
     image: '/images/consoles/segacd.svg',
     color: '#1a1a2e',
     extensions: ['.bin', '.cue', '.iso', '.chd', '.zip'],
-    bios: 'bios_CD_U.bin',
+    bios: null,
     year: 1991,
     manufacturer: 'Sega',
     description: 'The CD-ROM add-on for Genesis, bringing FMV and enhanced audio to Sega gaming.',
   },
   {
     id: 'saturn',
-    ownRom: false, // needs a BIOS — none on R2
+    ownBios: { label: 'Sega Saturn BIOS', size: 524288, files: ['saturn_bios.bin'] },
     name: 'Sega Saturn',
     shortName: 'Saturn',
     core: 'yabause',
     image: '/images/consoles/saturn.svg',
     color: '#37474f',
     extensions: ['.bin', '.cue', '.iso', '.chd', '.zip'],
-    bios: 'saturn_bios.bin',
+    bios: null,
     year: 1994,
     manufacturer: 'Sega',
     description: 'Sega\'s 32-bit powerhouse, a 2D fighting game paradise with hidden gems.',
@@ -265,14 +266,19 @@ export const CONSOLES = [
   },
   {
     id: '3do',
-    ownRom: false, // needs a BIOS — none on R2
+    // opera accepts several BIOS dumps; a known file name is kept, anything else is named panafz10.bin
+    ownBios: {
+      label: '3DO BIOS', size: 1048576, files: ['panafz10.bin'],
+      known: ['panafz1.bin', 'panafz10.bin', 'panafz10-norsa.bin', 'panafz10e-anvil.bin', 'panafz10e-anvil-norsa.bin',
+        'panafz1j.bin', 'panafz1j-norsa.bin', 'goldstar.bin', 'sanyotry.bin', '3do_arcade_saot.bin'],
+    },
     name: '3DO Interactive',
     shortName: '3DO',
     core: 'opera',
     image: '/images/consoles/3do.svg',
     color: '#e65100',
     extensions: ['.bin', '.cue', '.iso', '.chd', '.zip'],
-    bios: 'panafz10.bin',
+    bios: null,
     year: 1993,
     manufacturer: '3DO Company',
     description: 'The luxury multimedia console of the early \'90s, ahead of its time in technology.',

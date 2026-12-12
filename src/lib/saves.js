@@ -19,11 +19,11 @@ export const gunzip = (bytes) => pipeThrough(bytes, new DecompressionStream('gzi
 const DB_NAME = 'retrowave';
 // states: save-state slot per game; cards: in-game memory card per game;
 // library: the player's own games ("My games"); roms: their files, if small enough to keep (< 64 MB)
-const STORES = ['states', 'cards', 'library', 'roms'];
+const STORES = ['states', 'cards', 'library', 'roms', 'bios']; // bios: the player's own BIOS per console (never uploaded)
 
 export function openDb() {
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, 3);
+    const req = indexedDB.open(DB_NAME, 4);
     req.onupgradeneeded = () => {
       for (const name of STORES) {
         if (!req.result.objectStoreNames.contains(name)) req.result.createObjectStore(name);
@@ -72,6 +72,13 @@ export async function deleteLibraryEntry(consoleId, gameId) {
   await tx('library', 'readwrite', s => s.delete(localKey(consoleId, gameId)));
   await tx('roms', 'readwrite', s => s.delete(localKey(consoleId, gameId)));
 }
+
+// ---------- the player's own BIOS (device only) ----------
+
+/** @returns {Promise<{name: string, size: number, data: Blob, savedAt: number}|undefined>} */
+export const getOwnBios = (consoleId) => tx('bios', 'readonly', s => s.get(consoleId));
+export const putOwnBios = (consoleId, rec) => tx('bios', 'readwrite', s => s.put(rec, consoleId));
+export const deleteOwnBios = (consoleId) => tx('bios', 'readwrite', s => s.delete(consoleId));
 
 export async function sha256(bytes) {
   const digest = await crypto.subtle.digest('SHA-256', bytes);

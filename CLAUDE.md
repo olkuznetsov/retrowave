@@ -139,7 +139,10 @@ npm run deploy:rules    # Firestore rules (needs `npx firebase-tools login` once
 `/play/<console>/own` → `emulator.html?own=1&exts=…`: the player page shows its own file picker / drop zone
 (same in the desktop iframe and on mobile — the File never leaves the page), then plays it via `EJS_gameUrl = File`.
 Game id = `own-<slug of file name>-<size base36>`, so saves/memory cards/cloud follow the same file on any device.
-Consoles with `ownRom: false` in consoles.js (PSP, Sega CD, Saturn, 3DO) stay "coming soon".
+Consoles with `ownRom: false` in consoles.js (PSP) stay "coming soon". Sega CD, Saturn and 3DO have `ownBios`:
+the picker asks once for the player's own BIOS (IndexedDB `retrowave/bios`, never uploaded) and hands it to EmulatorJS
+as a blob: zip (`src/lib/zip.js`) whose entries carry the names the core looks for — EmulatorJS names a plain blob
+URL after its UUID and can't take a File for the BIOS.
 - Recognition (`src/lib/gamedb.js`): CRC32 (zip: from its central directory; NES/Lynx/7800 also headerless), else file
   name, against `gamedb/<console>.json.gz` on R2 (built by `npm run build:gamedb` from libretro-database, CC BY-SA 4.0 —
   keep the credit in the picker). Recognised games get id `db-<crc>` (arcade `db-<set>`); others `own-<name>-<size>`.

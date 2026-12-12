@@ -11,9 +11,12 @@ import {
   gzip, gunzip, sha256, getLocalSave, putLocalSave, listCloudSaves, uploadCloudSave, downloadCloudSave,
   openDb, getCardSync, getCloudCardMeta, downloadCloudCard, uploadCloudCard,
   getLibraryEntry, putLibraryEntry, getKeptRom, putKeptRom, putCloudLibraryEntry, MAX_KEPT_ROM,
+  getOwnBios, putOwnBios,
 } from '../lib/saves';
 import { identify, boxArtThumb, GAMEDB_CREDIT } from '../lib/gamedb';
 import { track } from '../lib/track';
+import { getConsole } from '../data/consoles';
+import { storedZip } from '../lib/zip';
 
 const R2 = 'https://pub-44598954bf774754af38263b7890873b.r2.dev';
 const LOADER_URL = `${R2}/emulatorjs/loader.js`;
@@ -333,7 +336,8 @@ function configureEmulator() {
     EJS_onLoadState: loadState,
     EJS_onGameStart: onGameStart,
   });
-  if (params.get('bios')) window.EJS_biosUrl = params.get('bios');
+  if (ownBiosUrl) window.EJS_biosUrl = ownBiosUrl; // the player's own BIOS, zipped under the names the core expects
+  else if (params.get('bios')) window.EJS_biosUrl = params.get('bios');
   if (params.get('returnUrl')) window.EJS_ExitLink = params.get('returnUrl');
 }
 
@@ -505,6 +509,61 @@ async function rememberLibraryGame() {
   if (user) await putCloudLibraryEntry(user, entry);
 }
 
+// ---------- bring your own BIOS (Sega CD, Saturn, 3DO) ----------
+// Kept in IndexedDB on this device only — never uploaded. Handed to EmulatorJS as a zip so it gets the right name.
+
+const ownBiosSpec = getConsole(consoleId)?.ownBios || null;
+let ownBiosUrl = null;
+
+async function prepareOwnBios() {
+  if (!ownBiosSpec) return true;
+  const rec = await getOwnBios(consoleId).catch(() => null);
+  if (!rec) return false;
+  const lower = rec.name.toLowerCase();
+  const names = ownBiosSpec.known?.includes(lower) ? [lower] : ownBiosSpec.files;
+  const bytes = new Uint8Array(await rec.data.arrayBuffer());
+  ownBiosUrl = URL.createObjectURL(new Blob([storedZip(names.map(n => [n, bytes]))], { type: 'application/zip' }));
+  return true;
+}
+
+async function showBiosStatus() {
+  const box = document.getElementById('own-bios');
+  const statusEl = document.getElementById('own-bios-status');
+  const pick = document.getElementById('own-pick');
+  box.classList.remove('hidden');
+  const rec = await getOwnBios(consoleId).catch(() => null);
+  const kb = (n) => `${Math.round(n / 1024)} KB`;
+  if (rec) {
+    statusEl.innerHTML = '';
+    const ok = document.createElement('span');
+    ok.className = rec.size === ownBiosSpec.size ? 'ok' : 'warn';
+    ok.textContent = `✓ ${ownBiosSpec.label}: ${rec.name} (${kb(rec.size)})${rec.size === ownBiosSpec.size ? '' : ` — usually ${kb(ownBiosSpec.size)}`}`;
+    statusEl.append(ok, document.createElement('br'), 'Kept on this device only.');
+    pick.classList.remove('disabled');
+  } else {
+    statusEl.textContent = `This console also needs its ${ownBiosSpec.label} (${ownBiosSpec.files[0]}, ${kb(ownBiosSpec.size)}). `
+      + 'Pick your own dump once — it stays on this device and is never uploaded.';
+    pick.classList.add('disabled');
+  }
+  return Boolean(rec);
+}
+
+function wireBiosPicker() {
+  const input = document.getElementById('own-bios-file');
+  const error = document.getElementById('own-error');
+  input.addEventListener('change', async () => {
+    const file = input.files[0];
+    if (!file) return;
+    if (file.size > 4 * 1024 * 1024) {
+      error.textContent = `${file.name} is too big for a BIOS (${Math.round(file.size / 1048576)} MB)`;
+      return;
+    }
+    error.textContent = '';
+    await putOwnBios(consoleId, { name: file.name, size: file.size, data: file, savedAt: Date.now() });
+    await showBiosStatus();
+  });
+}
+
 function pickOwnRom(hint) {
   const panel = document.getElementById('own-overlay');
   const input = document.getElementById('own-file');
@@ -524,6 +583,10 @@ function pickOwnRom(hint) {
   input.accept = exts.join(',');
   overlay.classList.add('hidden');
   panel.classList.remove('hidden');
+  if (ownBiosSpec) {
+    wireBiosPicker();
+    showBiosStatus();
+  }
 
   let busy = false;
   const take = async (file) => {
@@ -531,6 +594,10 @@ function pickOwnRom(hint) {
     const ext = (file.name.match(/\.[^.]+$/)?.[0] || '').toLowerCase();
     if (exts.length && !exts.includes(ext)) {
       error.textContent = `${file.name} — this console takes ${exts.join(' ')}`;
+      return;
+    }
+    if (ownBiosSpec && !(await prepareOwnBios())) {
+      error.textContent = `Pick the ${ownBiosSpec.label} first`;
       return;
     }
     busy = true;
@@ -556,7 +623,7 @@ function pickOwnRom(hint) {
 async function continueFromLibrary(libId) {
   const entry = await getLibraryEntry(consoleId, libId).catch(() => null);
   const rom = entry?.hasRom ? await getKeptRom(consoleId, libId).catch(() => null) : null;
-  if (entry && rom) {
+  if (entry && rom && await prepareOwnBios()) {
     ownFile = new File([rom], entry.fileName || 'rom', { type: rom.type });
     gameId = libId;
     gameName = entry.title;
