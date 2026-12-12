@@ -1,0 +1,189 @@
+// RetroWave cloud saves — save states in a private R2 bucket, keyed by Firebase user.
+//
+//   GET    /saves/:console/:game              → [{ id, savedAt, size, shot }] newest first
+//   PUT    /saves/:console/:game              ← multipart: state (gzip bytes), shot (image, optional)
+//   GET    /saves/:console/:game/:id          → state bytes (as uploaded)
+//   GET    /saves/:console/:game/:id/shot     → screenshot
+//   DELETE /saves/:console/:game/:id
+//
+// Every request needs `Authorization: Bearer <Firebase ID token>`; objects live under <uid>/.
+
+const KEEP_PER_GAME = 5;
+const MAX_STATE_BYTES = 32 * 1024 * 1024;
+const MAX_SHOT_BYTES = 2 * 1024 * 1024;
+const ID = /^[a-z0-9-]{1,64}$/;
+const SAVE_ID = /^\d{13}$/;
+const JWKS_URL = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
+
+export default {
+  async fetch(request, env) {
+    const cors = corsHeaders(request, env);
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+    try {
+      const res = await route(request, env);
+      for (const [k, v] of Object.entries(cors)) res.headers.set(k, v);
+      return res;
+    } catch (err) {
+      const status = err instanceof HttpError ? err.status : 500;
+      if (status === 500) console.error(err);
+      return json({ error: err.message }, status, cors);
+    }
+  },
+};
+
+async function route(request, env) {
+  const url = new URL(request.url);
+  const parts = url.pathname.split('/').filter(Boolean);
+  if (parts[0] === 'health') return json({ ok: true });
+  if (parts[0] !== 'saves' || parts.length < 3 || parts.length > 5) throw new HttpError(404, 'Not found');
+
+  const [, consoleId, gameId, saveId, extra] = parts;
+  if (!ID.test(consoleId) || !ID.test(gameId)) throw new HttpError(400, 'Bad game id');
+  if (saveId !== undefined && !SAVE_ID.test(saveId)) throw new HttpError(400, 'Bad save id');
+  if (extra !== undefined && extra !== 'shot') throw new HttpError(404, 'Not found');
+
+  const uid = await verifyFirebaseToken(request, env);
+  const prefix = `${uid}/${consoleId}/${gameId}/`;
+  const method = request.method;
+
+  if (!saveId && method === 'GET') return json(await listSaves(env, prefix));
+  if (!saveId && method === 'PUT') return json(await putSave(request, env, prefix), 201);
+  if (saveId && !extra && method === 'GET') return object(env, `${prefix}${saveId}.state`);
+  if (saveId && extra && method === 'GET') return object(env, `${prefix}${saveId}.shot`);
+  if (saveId && !extra && method === 'DELETE') {
+    await env.SAVES.delete([`${prefix}${saveId}.state`, `${prefix}${saveId}.shot`]);
+    return json({ ok: true });
+  }
+  throw new HttpError(405, 'Method not allowed');
+}
+
+async function listSaves(env, prefix) {
+  const listed = await env.SAVES.list({ prefix, include: ['customMetadata'] });
+  const shots = new Set(listed.objects.filter(o => o.key.endsWith('.shot')).map(o => o.key.slice(prefix.length, -5)));
+  return listed.objects
+    .filter(o => o.key.endsWith('.state'))
+    .map(o => {
+      const id = o.key.slice(prefix.length, -6);
+      return { id, savedAt: new Date(Number(id)).toISOString(), size: o.size, shot: shots.has(id) };
+    })
+    .sort((a, b) => b.id.localeCompare(a.id));
+}
+
+async function putSave(request, env, prefix) {
+  const form = await request.formData().catch(() => { throw new HttpError(400, 'Expected multipart form'); });
+  const state = form.get('state');
+  const shot = form.get('shot');
+  if (!(state instanceof File) || state.size === 0) throw new HttpError(400, 'Missing state');
+  if (state.size > MAX_STATE_BYTES) throw new HttpError(413, 'State too large');
+  if (shot instanceof File && shot.size > MAX_SHOT_BYTES) throw new HttpError(413, 'Screenshot too large');
+
+  const id = String(Date.now());
+  await env.SAVES.put(`${prefix}${id}.state`, await state.arrayBuffer(), {
+    httpMetadata: { contentType: 'application/octet-stream' },
+  });
+  if (shot instanceof File && shot.size > 0) {
+    await env.SAVES.put(`${prefix}${id}.shot`, await shot.arrayBuffer(), {
+      httpMetadata: { contentType: shot.type || 'image/png' },
+    });
+  }
+
+  // Keep the newest few per game
+  const saves = await listSaves(env, prefix);
+  const old = saves.slice(KEEP_PER_GAME).flatMap(s => [`${prefix}${s.id}.state`, `${prefix}${s.id}.shot`]);
+  if (old.length) await env.SAVES.delete(old);
+
+  return { id, savedAt: new Date(Number(id)).toISOString(), size: state.size, shot: shot instanceof File && shot.size > 0 };
+}
+
+async function object(env, key) {
+  const obj = await env.SAVES.get(key);
+  if (!obj) throw new HttpError(404, 'Not found');
+  return new Response(obj.body, {
+    headers: {
+      'Content-Type': obj.httpMetadata?.contentType || 'application/octet-stream',
+      'Cache-Control': 'private, max-age=31536000, immutable',
+    },
+  });
+}
+
+// ---------- Firebase ID token (RS256 JWT) ----------
+
+let jwksCache = { keys: null, expires: 0 };
+
+async function getJwks(env) {
+  if (jwksCache.keys && Date.now() < jwksCache.expires) return jwksCache.keys;
+  // JWKS_URL override exists only for local tests (wrangler dev --var) with a self-made key
+  const res = await fetch(env.JWKS_URL || JWKS_URL, { cf: { cacheTtl: 3600 } });
+  if (!res.ok) throw new Error(`JWKS fetch failed: ${res.status}`);
+  const { keys } = await res.json();
+  const maxAge = Number(/max-age=(\d+)/.exec(res.headers.get('cache-control') || '')?.[1] || 3600);
+  jwksCache = { keys, expires: Date.now() + Math.min(maxAge, 6 * 3600) * 1000 };
+  return keys;
+}
+
+async function verifyFirebaseToken(request, env) {
+  const token = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+  const segments = token.split('.');
+  if (segments.length !== 3) throw new HttpError(401, 'Sign in required');
+
+  let header, payload;
+  try {
+    header = JSON.parse(b64urlText(segments[0]));
+    payload = JSON.parse(b64urlText(segments[1]));
+  } catch {
+    throw new HttpError(401, 'Malformed token');
+  }
+  if (header.alg !== 'RS256') throw new HttpError(401, 'Bad token algorithm');
+
+  let jwk = (await getJwks(env)).find(k => k.kid === header.kid);
+  if (!jwk) {
+    jwksCache.expires = 0; // keys rotated — refetch once
+    jwk = (await getJwks(env)).find(k => k.kid === header.kid);
+  }
+  if (!jwk) throw new HttpError(401, 'Unknown signing key');
+
+  const key = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+  const ok = await crypto.subtle.verify(
+    'RSASSA-PKCS1-v1_5', key, b64urlBytes(segments[2]),
+    new TextEncoder().encode(`${segments[0]}.${segments[1]}`),
+  );
+  if (!ok) throw new HttpError(401, 'Bad token signature');
+
+  const now = Math.floor(Date.now() / 1000);
+  const project = env.FIREBASE_PROJECT_ID;
+  if (payload.aud !== project || payload.iss !== `https://securetoken.google.com/${project}`) throw new HttpError(401, 'Token for another project');
+  if (!(payload.exp > now - 30) || !(payload.iat < now + 300)) throw new HttpError(401, 'Token expired');
+  if (typeof payload.sub !== 'string' || !payload.sub || payload.sub.length > 128) throw new HttpError(401, 'Bad token subject');
+  return payload.sub;
+}
+
+function b64urlBytes(s) {
+  const bin = atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4));
+  return Uint8Array.from(bin, c => c.charCodeAt(0));
+}
+function b64urlText(s) {
+  return new TextDecoder().decode(b64urlBytes(s));
+}
+
+// ---------- helpers ----------
+
+class HttpError extends Error {
+  constructor(status, message) { super(message); this.status = status; }
+}
+
+function json(data, status = 200, headers = {}) {
+  return new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', ...headers } });
+}
+
+function corsHeaders(request, env) {
+  const origin = request.headers.get('Origin') || '';
+  const allowed = env.ALLOWED_ORIGINS.split(',').includes(origin) || /^https:\/\/[a-z0-9-]+\.retrowave\.pages\.dev$/.test(origin);
+  if (!allowed) return {};
+  return {
+    'Access-Control-Allow-Origin': origin,
+    'Access-Control-Allow-Methods': 'GET, PUT, DELETE, OPTIONS',
+    'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+    'Access-Control-Max-Age': '86400',
+    Vary: 'Origin',
+  };
+}

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import FavoriteButton from '../FavoriteButton/FavoriteButton';
+import SavesList from '../SavesList/SavesList';
 import styles from './GameInfo.module.css';
 
 export default function GameInfo({ game, consoleId, consoleName }) {
@@ -75,6 +76,8 @@ export default function GameInfo({ game, consoleId, consoleName }) {
           </svg>
           Play Now
         </button>
+
+        <SavesList consoleId={consoleId} gameId={game.id} />
       </div>
     </div>
   );

@@ -1,14 +1,13 @@
-import { useEffect, useCallback, useMemo, useState } from 'react';
-import { useAuth } from '../../hooks/useAuth';
-import { useSaveStates } from '../../hooks/useSaveStates';
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import styles from './EmulatorPlayer.module.css';
 
 // Safe for SSR/test environments — guard with typeof
 const isMobile = typeof navigator !== 'undefined' && /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
 
 export default function EmulatorPlayer({ game, consoleData, onExit }) {
-  const { user } = useAuth();
-  const { uploadSave } = useSaveStates();
+  const [searchParams] = useSearchParams();
+  const startState = searchParams.get('state'); // a save picked on the game page
   const [gamepadCount, setGamepadCount] = useState(0);
 
   // Build emulator URL — memoize to avoid rebuilding on every render
@@ -17,42 +16,28 @@ export default function EmulatorPlayer({ game, consoleData, onExit }) {
       core: consoleData.core,
       rom: game.rom,
       name: game.title,
-      returnUrl: window.location.href,
+      console: consoleData.id,
+      game: game.id,
+      // Mobile exit (EmulatorJS "Exit") goes back to the game list, not to this /play redirect
+      returnUrl: `${window.location.origin}/console/${consoleData.id}`,
     });
+    if (startState) params.set('state', startState);
     if (consoleData.bios) {
       const R2_BASE = import.meta.env.VITE_R2_PUBLIC_URL || '';
       params.set('bios', `${R2_BASE}/bios/${consoleData.bios}`);
     }
     return `/emulator.html?${params.toString()}`;
-  }, [consoleData.core, consoleData.bios, game.rom, game.title]);
+  }, [consoleData.id, consoleData.core, consoleData.bios, game.id, game.rom, game.title, startState]);
 
   // On mobile: navigate directly to emulator.html (avoids iOS WebGL-in-iframe block)
   useEffect(() => {
     if (isMobile) {
-      window.location.href = emulatorUrl;
+      window.location.replace(emulatorUrl); // no /play entry left in history to bounce back into
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // Fire once on mount — URL is stable for the session
 
-  // Listen for save state messages from iframe (desktop only)
-  const handleMessage = useCallback(async (event) => {
-    if (event.data?.type === 'save-state' && user) {
-      try {
-        const saveData = event.data.data;
-        if (saveData) {
-          await uploadSave(consoleData.id, game.id, saveData);
-        }
-      } catch (err) {
-        console.error('Failed to upload save state:', err);
-      }
-    }
-  }, [user, consoleData.id, game.id, uploadSave]);
-
-  useEffect(() => {
-    if (isMobile) return; // No iframe on mobile — no messages to listen for
-    window.addEventListener('message', handleMessage);
-    return () => window.removeEventListener('message', handleMessage);
-  }, [handleMessage]);
+  // Save states are handled inside emulator.html (src/emulator/main.js) — same origin, same sign-in.
 
   // ESC to exit (desktop only)
   useEffect(() => {

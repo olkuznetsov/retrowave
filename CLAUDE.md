@@ -22,7 +22,8 @@ A retro gaming platform with a Final Fantasy X / PS2-era aesthetic. Users can pl
 | Styling | CSS Modules + custom theme vars (`src/styles/theme.css`) |
 | Emulation | EmulatorJS v4.2.3 (self-hosted on Cloudflare R2) |
 | Auth | Firebase Authentication (Google + Email/Password) |
-| Database | Cloud Firestore (favorites, save states per user) |
+| Database | Cloud Firestore (favorites only) |
+| Save states | Device: IndexedDB `retrowave/states`. Cloud: `retrowave-api` Worker (`api/`) → private R2 bucket `retrowave-saves`. Firebase Storage was never created (needs the paid plan) — don't use it |
 | ROM/asset storage | Cloudflare R2 (S3-compatible, public bucket) |
 | Hosting | Cloudflare Pages |
 
@@ -33,6 +34,7 @@ src/
     AuthModal/         — sign in / sign up modal
     ConsoleCarousel/   — homepage console picker
     EmulatorPlayer/    — desktop iframe wrapper + gamepad indicator
+    SavesList/         — saves on the game page (device + cloud), Continue / delete
     FavoriteButton/    — heart toggle, writes to Firestore
     GameInfo/          — game detail panel
     GameList/          — grid of games for a console
@@ -49,7 +51,7 @@ src/
     useAuth.js
     useFavorites.js
     useMusic.js
-    useSaveStates.js   — upload/download save states to Firestore
+    useSaveStates.js   — lists a game's saves for the game page
   pages/
     HomePage.jsx       — console carousel
     ConsolePage.jsx    — game list for a console
@@ -58,10 +60,15 @@ src/
   styles/
     global.css
     theme.css          — CSS vars: --ffx-glow, --ffx-light, --font-heading, etc.
+  emulator/main.js     — the player page's script: EmulatorJS config + Save/Load State
+  lib/saves.js         — save states: gzip, IndexedDB slot, cloud API client
   firebase.js          — Firebase app init
 
+emulator.html          — the player page (2nd Vite entry, see vite.config.js); desktop iframe + mobile redirect
+
+api/                   — retrowave-api Worker (cloud saves); deploy: npm run deploy:api
+
 public/
-  emulator.html        — standalone EmulatorJS page (used for desktop iframe + mobile redirect)
   emulatorjs/          — EmulatorJS assets (also mirrored on R2)
   images/consoles/     — SVG console art
   audio/               — ambient music assets
@@ -73,10 +80,13 @@ public/
 - **Desktop**: game runs in an `<iframe src="/emulator.html">` inside `EmulatorPlayer`. The iframe has `allow="gamepad; autoplay; fullscreen"`.
 - **Mobile**: `EmulatorPlayer` does a full-page redirect to `/emulator.html` — avoids iOS Safari's WebGL-in-iframe block.
 
-### EmulatorJS config (`public/emulator.html`)
+### EmulatorJS config (`src/emulator/main.js`)
 All EmulatorJS globals are set in `configureEmulator()`:
 - `EJS_pathtodata` → R2 bucket URL (self-hosted cores/loader)
-- `EJS_disableDatabases = true` → avoids iOS Safari IndexedDB quota crash on large ROMs
+- `EJS_disableDatabases = true` → avoids iOS Safari IndexedDB quota crash on large ROMs (ROM/core cache only; save states use our own store)
+- `EJS_onSaveState` / `EJS_onLoadState` → ours: save = device slot + cloud upload when signed in; load = the newer of device and cloud
+- `?state=local|<cloud id>` → that save is applied on game start ("Continue" on the game page)
+- In-game saves (memory cards) stay in EmulatorJS's IDBFS `/data/saves`, flushed every 60 s and when the page hides — device only for now
 - `EJS_startOnLoaded = true`
 - Mobile gets a tap-to-start overlay (unlocks iOS AudioContext via user gesture)
 - Desktop loads immediately

@@ -1,0 +1,15 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  // Cloud save states. Separate from the site so it can live on workers.dev
+  // (reachable from Ukraine, unlike *.pages.dev). Deploy: npm run deploy:api
+  "name": "retrowave-api",
+  "main": "src/index.js",
+  "compatibility_date": "2026-06-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "r2_buckets": [{ "binding": "SAVES", "bucket_name": "retrowave-saves" }],
+  "vars": {
+    "FIREBASE_PROJECT_ID": "retrowave-72832",
+    "ALLOWED_ORIGINS": "https://retrowave.pages.dev,https://retrowave.askuznetsov6996.workers.dev,http://localhost:5173,http://localhost:4173"
+  }
+}

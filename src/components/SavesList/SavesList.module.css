@@ -1,0 +1,130 @@
+.saves {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.heading {
+  font-family: var(--font-heading);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.hint {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.hint b {
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.error {
+  color: #f2a39f;
+  font-size: 0.85rem;
+}
+
+.list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-sm);
+  border: 1px solid rgba(110, 203, 245, 0.15);
+  border-radius: var(--radius-sm);
+  background: var(--panel-bg-light);
+}
+
+.thumb {
+  flex: none;
+  width: 80px;
+  aspect-ratio: 4 / 3;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--ffx-ocean);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.time {
+  color: var(--text-primary);
+  font-size: 0.9rem;
+}
+
+.where {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.continueBtn,
+.deleteBtn {
+  font-family: var(--font-heading);
+  color: var(--text-primary);
+  background: rgba(110, 203, 245, 0.1);
+  border: 1px solid rgba(110, 203, 245, 0.3);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background var(--transition-fast), border-color var(--transition-fast);
+}
+
+.continueBtn {
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 6px 14px;
+}
+
+.deleteBtn {
+  display: flex;
+  padding: 6px;
+  color: var(--text-muted);
+}
+
+.continueBtn:hover {
+  background: rgba(46, 139, 87, 0.35);
+  border-color: #2e8b57;
+}
+
+.deleteBtn:hover:not(:disabled) {
+  color: #f2a39f;
+  border-color: rgba(242, 163, 159, 0.5);
+}
+
+.deleteBtn:disabled {
+  opacity: 0.4;
+  cursor: wait;
+}

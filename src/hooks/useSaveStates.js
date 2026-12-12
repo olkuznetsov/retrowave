@@ -1,131 +1,74 @@
 import { useState, useEffect, useCallback } from 'react';
-import {
-  getFirestore,
-  collection,
-  doc,
-  setDoc,
-  deleteDoc,
-  getDocs,
-  query,
-  where,
-  orderBy,
-  serverTimestamp,
-} from 'firebase/firestore';
-import {
-  getStorage,
-  ref,
-  uploadBytes,
-  getDownloadURL,
-  deleteObject,
-} from 'firebase/storage';
-import { app } from '../firebase';
 import { useAuth } from './useAuth';
+import { getLocalSave, listCloudSaves, fetchCloudShot, deleteCloudSave } from '../lib/saves';
 
-const db = getFirestore(app);
-const storage = getStorage(app);
-
-export function useSaveStates() {
+// Saves for one game, for the game page: this device's latest slot + the cloud's newest few.
+// The emulator page (src/emulator/main.js) writes them; this only lists, previews and deletes.
+export function useSaveStates(consoleId, gameId) {
   const { user } = useAuth();
-  const [saves, setSaves] = useState([]);
-  const [loading, setLoading] = useState(false);
+  // Result of the last fetch, tagged with what it was fetched for — a different key means "loading"
+  const key = `${user?.uid || '-'}/${consoleId}/${gameId}`;
+  const [result, setResult] = useState({ key: null, local: null, cloud: [], cloudError: null });
+  const loading = result.key !== key;
+  const local = loading ? null : result.local;   // { savedAt, shotUrl, cloudId }
+  const cloud = loading ? [] : result.cloud;     // [{ id, savedAt, shotUrl }]
+  const cloudError = loading ? null : result.cloudError;
 
-  // Load saves for a specific game
-  const loadSaves = useCallback(async (consoleId, gameId) => {
-    if (!user) {
-      setSaves([]);
-      return;
-    }
+  useEffect(() => {
+    if (!consoleId || !gameId) return undefined;
+    let cancelled = false;
+    const urls = [];
+    const toUrl = (blob) => {
+      if (!blob) return null;
+      const url = URL.createObjectURL(blob);
+      urls.push(url);
+      return url;
+    };
 
-    setLoading(true);
-    try {
-      const savesRef = collection(db, 'users', user.uid, 'saves');
-      const q = query(
-        savesRef,
-        where('consoleId', '==', consoleId),
-        where('gameId', '==', gameId),
-        orderBy('createdAt', 'desc')
-      );
-      const snapshot = await getDocs(q);
-      const saveDocs = snapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data(),
-      }));
-      setSaves(saveDocs);
-    } catch (err) {
-      console.error('Error loading saves:', err);
-    } finally {
-      setLoading(false);
-    }
-  }, [user]);
+    (async () => {
+      const next = { key, local: null, cloud: [], cloudError: null };
+      try {
+        const saved = await getLocalSave(consoleId, gameId);
+        if (saved) next.local = { savedAt: saved.savedAt, shotUrl: toUrl(saved.shot), cloudId: saved.cloudId };
+      } catch (err) {
+        console.error('Local saves:', err);
+      }
 
-  // Upload a save state
-  const uploadSave = useCallback(async (consoleId, gameId, saveData, screenshot) => {
-    if (!user) return;
+      if (user) {
+        try {
+          const list = await listCloudSaves(user, consoleId, gameId);
+          const withShots = await Promise.all(list.map(async (s) => ({
+            id: s.id,
+            savedAt: Date.parse(s.savedAt),
+            shotUrl: s.shot ? toUrl(await fetchCloudShot(user, consoleId, gameId, s.id).catch(() => null)) : null,
+          })));
+          next.cloud = withShots;
+        } catch (err) {
+          console.error('Cloud saves:', err);
+          next.cloudError = err.message;
+        }
+      }
+      if (!cancelled) setResult(next);
+    })();
 
-    const saveId = `${consoleId}_${gameId}_${Date.now()}`;
+    return () => {
+      cancelled = true;
+      urls.forEach(URL.revokeObjectURL);
+    };
+  }, [key, user, consoleId, gameId]);
 
-    // Upload save file to Firebase Storage
-    const saveRef = ref(storage, `saves/${user.uid}/${saveId}.state`);
-    await uploadBytes(saveRef, saveData);
-    const saveUrl = await getDownloadURL(saveRef);
+  const removeCloudSave = useCallback(async (id) => {
+    await deleteCloudSave(user, consoleId, gameId, id);
+    setResult(prev => ({ ...prev, cloud: prev.cloud.filter(s => s.id !== id) }));
+  }, [user, consoleId, gameId]);
 
-    // Upload screenshot if available
-    let screenshotUrl = null;
-    if (screenshot) {
-      const ssRef = ref(storage, `saves/${user.uid}/${saveId}.png`);
-      await uploadBytes(ssRef, screenshot);
-      screenshotUrl = await getDownloadURL(ssRef);
-    }
+  // One list, newest first. The device slot is hidden when it is the same save as a cloud one.
+  const saves = [
+    ...cloud.map(s => ({ ...s, where: 'cloud', key: s.id })),
+    ...(local && !cloud.some(s => s.id === local.cloudId)
+      ? [{ ...local, where: 'device', id: 'local', key: 'local' }]
+      : []),
+  ].sort((a, b) => b.savedAt - a.savedAt);
 
-    // Save metadata to Firestore
-    const docRef = doc(db, 'users', user.uid, 'saves', saveId);
-    await setDoc(docRef, {
-      consoleId,
-      gameId,
-      saveUrl,
-      screenshotUrl,
-      createdAt: serverTimestamp(),
-    });
-
-    // Update local state
-    setSaves(prev => [{
-      id: saveId,
-      consoleId,
-      gameId,
-      saveUrl,
-      screenshotUrl,
-      createdAt: new Date(),
-    }, ...prev]);
-
-    return saveUrl;
-  }, [user]);
-
-  // Delete a save state
-  const deleteSave = useCallback(async (saveId) => {
-    if (!user) return;
-
-    try {
-      // Delete files from Storage
-      const saveRef = ref(storage, `saves/${user.uid}/${saveId}.state`);
-      await deleteObject(saveRef).catch(() => {});
-      const ssRef = ref(storage, `saves/${user.uid}/${saveId}.png`);
-      await deleteObject(ssRef).catch(() => {});
-
-      // Delete metadata from Firestore
-      const docRef = doc(db, 'users', user.uid, 'saves', saveId);
-      await deleteDoc(docRef);
-
-      setSaves(prev => prev.filter(s => s.id !== saveId));
-    } catch (err) {
-      console.error('Error deleting save:', err);
-    }
-  }, [user]);
-
-  return {
-    saves,
-    loading,
-    loadSaves,
-    uploadSave,
-    deleteSave,
-  };
+  return { saves, loading, cloudError, signedIn: Boolean(user), removeCloudSave };
 }

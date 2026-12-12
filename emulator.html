@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>RetroWave Player</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { background: #000; overflow: hidden; width: 100%; height: 100%; }
+    #game {
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      /* Respect iPhone Dynamic Island / notch safe areas */
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    /* Tap-to-start overlay — iOS needs user gesture BEFORE emulator loads to unlock AudioContext */
+    #tap-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: rgba(0, 0, 0, 0.85);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #tap-overlay .play-icon {
+      width: 80px;
+      height: 80px;
+      border: 3px solid rgba(110, 203, 245, 0.6);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #tap-overlay .play-icon svg {
+      width: 36px;
+      height: 36px;
+      fill: rgba(110, 203, 245, 0.9);
+      margin-left: 4px;
+    }
+    #tap-overlay .tap-text {
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 16px;
+      color: rgba(255, 255, 255, 0.6);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+    #tap-overlay .game-name {
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 22px;
+      color: rgba(255, 255, 255, 0.9);
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    #tap-overlay.hidden { display: none; }
+  </style>
+</head>
+<body>
+  <!-- Tap-to-start overlay (iOS needs user gesture for audio) -->
+  <div id="tap-overlay">
+    <div class="game-name" id="overlay-title"></div>
+    <div class="play-icon">
+      <svg viewBox="0 0 24 24"><polygon points="5,3 19,12 5,21"/></svg>
+    </div>
+    <div class="tap-text">Tap to Play</div>
+  </div>
+
+  <div id="game"></div>
+
+  <!-- Config, save states (device + cloud), tap-to-start: src/emulator/main.js -->
+  <script type="module" src="/src/emulator/main.js"></script>
+</body>
+</html>
