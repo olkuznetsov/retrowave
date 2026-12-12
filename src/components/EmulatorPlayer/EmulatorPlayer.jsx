@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import ControlsHelp from '../ControlsHelp/ControlsHelp';
 import styles from './EmulatorPlayer.module.css';
 
 // Safe for SSR/test environments — guard with typeof
@@ -10,6 +11,15 @@ export default function EmulatorPlayer({ game, consoleData, onExit }) {
   const [searchParams] = useSearchParams();
   const startState = searchParams.get('state'); // a save picked on the game page
   const [gamepadCount, setGamepadCount] = useState(countPads);
+  // Controls help: opens by itself the first time someone plays on this browser, then via the ? button
+  const [helpOpen, setHelpOpen] = useState(() => {
+    try { return !isMobile && !localStorage.getItem('retrowave:help-seen'); } catch { return false; }
+  });
+  const closeHelp = () => {
+    setHelpOpen(false);
+    try { localStorage.setItem('retrowave:help-seen', '1'); } catch { /* private mode */ }
+  };
+
   // Own ROM: the player page tells us which game the file turned out to be
   const [ownTitle, setOwnTitle] = useState(null);
   const title = (game.own && (ownTitle || searchParams.get('libTitle'))) || game.title;
@@ -66,10 +76,14 @@ export default function EmulatorPlayer({ game, consoleData, onExit }) {
   // ESC to exit (desktop only)
   useEffect(() => {
     if (isMobile) return;
-    const handleKey = (e) => { if (e.key === 'Escape') onExit(); };
+    const handleKey = (e) => {
+      if (e.key !== 'Escape') return;
+      if (helpOpen) closeHelp();
+      else onExit();
+    };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [onExit]);
+  }, [onExit, helpOpen]);
 
   // Gamepad detection — shows indicator when controller is connected
   useEffect(() => {
@@ -105,6 +119,9 @@ export default function EmulatorPlayer({ game, consoleData, onExit }) {
         </svg>
         <span>Exit</span>
       </button>
+
+      <button className={styles.helpBtn} onClick={() => setHelpOpen(true)} title="Controls" aria-label="Controls">?</button>
+      {helpOpen && <ControlsHelp consoleData={consoleData} onClose={closeHelp} />}
 
       <div className={styles.titleBar}>
         <span className={styles.gameName}>{title}</span>

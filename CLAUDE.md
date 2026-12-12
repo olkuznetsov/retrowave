@@ -84,7 +84,7 @@ public/
 ### EmulatorJS config (`src/emulator/main.js`)
 All EmulatorJS globals are set in `configureEmulator()`:
 - `EJS_pathtodata` → R2 bucket URL (self-hosted cores/loader)
-- `EJS_disableDatabases = true` → avoids iOS Safari IndexedDB quota crash on large ROMs (ROM/core cache only; save states use our own store)
+- EmulatorJS cache: on for library games with `EJS_CacheLimit` 50 MB (cores, BIOS, small ROMs; big PS1 images stay out — iOS quota), off for own ROMs (`EJS_disableDatabases = isOwn`). Save states never use it
 - `EJS_onSaveState` / `EJS_onLoadState` → ours: save = device slot + cloud upload when signed in; load = the newer of device and cloud
 - `?state=local|<cloud id>` → that save is applied on game start ("Continue" on the game page)
 - In-game saves (memory cards/SRAM): DON'T rely on EmulatorJS's IDBFS `/data/saves` — its autoPersist never fires here and its unload path (flush → unmount) wipes the store if a sync is running. The card lives in our IndexedDB `retrowave/cards`; on start it's put into the core like EJS's "Load Save Files" button (write file + `gameManager.loadSaveFiles()`). Signed in, it syncs with `/cards/...` on the API: on start the changed/newer side wins, then every flush (60 s, page hidden, exit) uploads. The core's empty card (hashed right after boot) is never uploaded

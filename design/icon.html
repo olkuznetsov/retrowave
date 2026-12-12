@@ -11,10 +11,14 @@
   <img id="icon" src="../public/favicon.svg" alt="" />
   <!-- Size comes from the URL fragment (icon.html#180): headless Chrome won't shrink the viewport below its minimum -->
   <script>
-    var size = (location.hash.slice(1) || '180') + 'px';
+    // "#512m" = maskable (PWA): design/icon-maskable.svg — full-bleed, waves in the safe zone
+    var hash = location.hash.slice(1) || '180';
+    var px = parseInt(hash, 10);
+    var maskable = /m$/.test(hash);
     var img = document.getElementById('icon');
-    img.style.width = size;
-    img.style.height = size;
+    if (maskable) img.src = 'icon-maskable.svg';
+    img.style.width = px + 'px';
+    img.style.height = px + 'px';
   </script>
 </body>
 </html>

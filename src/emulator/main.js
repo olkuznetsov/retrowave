@@ -122,6 +122,20 @@ async function loadState() {
 
 // A save picked on the game page — fetched while the ROM downloads, applied on start
 async function fetchStartState(which) {
+  // "Continue" from My games: the newest of this device's save and the cloud's latest; none → just start
+  if (which === 'latest') {
+    const local = await getLocalSave(consoleId, gameId);
+    let best = local ? { from: 'device', savedAt: local.savedAt } : null;
+    const user = await currentUser();
+    if (user) {
+      const [latest] = await listCloudSaves(user, consoleId, gameId).catch(() => []);
+      const t = latest && Date.parse(latest.savedAt);
+      if (latest && latest.id !== local?.cloudId && (!best || t > best.savedAt)) best = { from: 'cloud', id: latest.id, savedAt: t };
+    }
+    if (!best) return { none: true };
+    const gz = best.from === 'device' ? local.state : await downloadCloudSave(user, consoleId, gameId, best.id);
+    return { bytes: await gunzip(gz), savedAt: best.savedAt };
+  }
   if (which === 'local') {
     const local = await getLocalSave(consoleId, gameId);
     return local ? { bytes: await gunzip(local.state), savedAt: local.savedAt } : null;
@@ -146,6 +160,7 @@ async function onGameStart() {
     ...(isOwn && recognised ? { title: recognised.title } : {}),
   });
   if (isOwn) rememberGame().catch(err => console.error('My games:', err));
+  else if (canSave()) rememberLibraryGame().catch(err => console.error('My games:', err));
   if (canSave()) {
     emu().on('saveSaveFiles', onCardFlushed);
     emu().on('exit', () => { exited = true; }); // EmulatorJS flushes and unmounts on exit/unload
@@ -154,6 +169,7 @@ async function onGameStart() {
   }
   if (!startState) return;
   const picked = await startState;
+  if (picked?.none) return; // nothing saved yet — a fresh start is right
   if (!picked) return say('Could not load that save — starting fresh');
   setTimeout(() => {
     emu().gameManager.loadState(picked.bytes);
@@ -304,9 +320,11 @@ function configureEmulator() {
     EJS_disableAutoLang: false,
     EJS_startOnLoaded: true,
     EJS_pathtodata: `${R2}/emulatorjs/`, // EmulatorJS 4.2.3 hosted on R2
-    // ROM/BIOS/core cache stays off — iOS Safari rejects large ROMs (>50MB quota).
-    // Save states don't use it: they go to our own IndexedDB store (src/lib/saves.js).
-    EJS_disableDatabases: true,
+    // EmulatorJS's own cache (IndexedDB): cores, BIOS and library ROMs under 50 MB, so a second start skips
+    // the download (a HEAD request checks the size first). Big PS1 images stay out — iOS Safari's storage quota
+    // broke them. Own ROMs: off, "My games" already keeps them. Save states never use it (src/lib/saves.js).
+    EJS_disableDatabases: isOwn,
+    EJS_CacheLimit: 50 * 1024 * 1024, // (sic — the loader reads EJS_CacheLimit)
     EJS_defaultOptions: {
       'save-save-interval': '60',
       ...(core === 'pcsx_rearmed' ? { pcsx_rearmed_aspect_ratio: '16:9' } : {}),
@@ -475,6 +493,14 @@ async function rememberGame() {
   }
   if (entry.cover && !entry.coverThumb) entry.coverThumb = await boxArtThumb(entry.cover);
   await putLibraryEntry(entry);
+  const user = await currentUser();
+  if (user) await putCloudLibraryEntry(user, entry);
+}
+
+// Library games go to "My games" too (as recently played) — Continue then resumes from the newest save
+async function rememberLibraryGame() {
+  const entry = { consoleId, gameId, title: gameName, catalog: true, lastPlayed: Date.now() };
+  await putLibraryEntry({ ...(await getLibraryEntry(consoleId, gameId)), ...entry });
   const user = await currentUser();
   if (user) await putCloudLibraryEntry(user, entry);
 }

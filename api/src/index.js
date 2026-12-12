@@ -184,7 +184,7 @@ async function sha256hex(text) {
 const LIBRARY_MAX = 500;
 const LIBRARY_FIELDS = {
   title: 'string', tags: 'string', year: 'number', cover: 'string', fileName: 'string',
-  size: 'number', recognized: 'boolean', lastPlayed: 'number',
+  size: 'number', recognized: 'boolean', catalog: 'boolean', lastPlayed: 'number',
 };
 
 async function routeLibrary(request, env, parts) {

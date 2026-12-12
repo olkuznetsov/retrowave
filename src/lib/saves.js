@@ -145,7 +145,7 @@ export async function uploadCloudCard(user, consoleId, gameId, gzCard, hash) {
 
 // ---------- cloud "My games" (metadata only — ROMs never leave the device) ----------
 
-const CLOUD_LIBRARY_FIELDS = ['consoleId', 'gameId', 'title', 'tags', 'year', 'cover', 'fileName', 'size', 'recognized', 'lastPlayed'];
+const CLOUD_LIBRARY_FIELDS = ['consoleId', 'gameId', 'title', 'tags', 'year', 'cover', 'fileName', 'size', 'recognized', 'catalog', 'lastPlayed'];
 
 export async function listCloudLibrary(user) {
   return (await api(user, 'library', { cache: 'no-store' })).json();

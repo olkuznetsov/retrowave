@@ -5,7 +5,7 @@ import { getConsole } from '../../data/consoles';
 import GameCover from '../GameCover/GameCover';
 import styles from './MyGames.module.css';
 
-// "My games" — own ROMs the player has played. `row` on the home page (hidden when empty), `manage` in the profile.
+// "My games" — games the player has played (library and own ROMs). `row` on the home page (hidden when empty), `manage` in the profile.
 export default function MyGames({ variant = 'row', limit }) {
   const navigate = useNavigate();
   const { entries, remove } = useLibrary();
@@ -34,7 +34,7 @@ export default function MyGames({ variant = 'row', limit }) {
         My games{manage && ` (${entries.length})`}
       </h2>
       {manage && entries.length === 0 && (
-        <p className={styles.empty}>Games you play from your own files show up here — open a console and press “Play your own ROM”.</p>
+        <p className={styles.empty}>Games you play show up here, so you can continue in one click.</p>
       )}
       <div className={styles.list}>
         {shown.map((entry) => {
@@ -64,6 +64,7 @@ export default function MyGames({ variant = 'row', limit }) {
                   {consoleData?.shortName || entry.consoleId}
                   {entry.year ? ` · ${entry.year}` : ''}
                   {entry.tags ? ` · ${entry.tags}` : ''}
+                  {entry.catalog ? '' : ' · your file'}
                 </span>
                 <span className={styles.continue}>{entry.onDevice ? '▶ Continue' : '▶ Continue · pick file'}</span>
               </div>

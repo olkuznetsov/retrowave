@@ -1,0 +1,51 @@
+import styles from './ControlsHelp.module.css';
+
+// EmulatorJS's default keyboard map (RetroPad): arrows, Z = A, X = B, A = X, S = Y, Q/E = L/R, Tab/R = L2/R2,
+// Enter = Start, V = Select. Each console's buttons named the way its own pad labels them.
+const FACE = {
+  ps1: [['✕', 'X'], ['○', 'Z'], ['□', 'S'], ['△', 'A'], ['L1 / R1', 'Q / E'], ['L2 / R2', 'Tab / R']],
+  snes: [['A', 'Z'], ['B', 'X'], ['X', 'A'], ['Y', 'S'], ['L / R', 'Q / E']],
+  gba: [['A', 'Z'], ['B', 'X'], ['L / R', 'Q / E']],
+  nds: [['A', 'Z'], ['B', 'X'], ['X', 'A'], ['Y', 'S'], ['L / R', 'Q / E']],
+  n64: [['A', 'X'], ['B', 'S'], ['Z', 'Tab'], ['L / R', 'Q / E']],
+  genesis: [['A', 'S'], ['B', 'X'], ['C', 'Z']],
+};
+const DEFAULT_FACE = [['A', 'Z'], ['B', 'X']];
+
+export default function ControlsHelp({ consoleData, onClose }) {
+  const face = FACE[consoleData.id] || DEFAULT_FACE;
+  return (
+    <div className={styles.backdrop} onClick={onClose}>
+      <div className={styles.panel} role="dialog" aria-label="Controls" onClick={(e) => e.stopPropagation()}>
+        <button type="button" className={styles.close} onClick={onClose} aria-label="Close">✕</button>
+        <h2>Controls · {consoleData.shortName}</h2>
+
+        <div className={styles.cols}>
+          <section>
+            <h3>Keyboard</h3>
+            <table>
+              <tbody>
+                <tr><td>D-pad</td><td><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd></td></tr>
+                {face.map(([button, key]) => (
+                  <tr key={button}><td>{button}</td><td>{key.split(' / ').map((k, i) => <span key={k}>{i > 0 && ' / '}<kbd>{k}</kbd></span>)}</td></tr>
+                ))}
+                <tr><td>Start</td><td><kbd>Enter</kbd></td></tr>
+                <tr><td>Select</td><td><kbd>V</kbd></td></tr>
+              </tbody>
+            </table>
+          </section>
+
+          <section>
+            <h3>Gamepad</h3>
+            <p>Plug it in (or pair it) and press any button — the indicator at the bottom turns green.</p>
+            <h3>Saving</h3>
+            <p>Move the mouse over the game to show the menu bar: <b>Save State</b> and <b>Load State</b> are the disk icons.
+              Saves stay on this device, and in the cloud when you're signed in. In-game saves (memory card) are kept too.</p>
+            <h3>More</h3>
+            <p>Remap keys and buttons with the gamepad icon in that bar. Fullscreen is there too. <kbd>Esc</kbd> leaves the game.</p>
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>RetroWave — retro console games in your browser</title>
     <meta name="description" content="Play PlayStation classics like Spyro, Gran Turismo and Need for Speed right in your browser. No emulator setup, works with a gamepad." />
     <meta name="theme-color" content="#0a1628" />
@@ -10,6 +10,12 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- Added to the iPhone home screen: opens full screen, without Safari's bars -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="RetroWave" />
 
     <!-- Link previews (source: design/og-image.html, `npm run render:images`) -->
     <meta property="og:type" content="website" />
