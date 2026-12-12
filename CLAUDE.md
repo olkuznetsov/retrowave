@@ -115,6 +115,13 @@ VITE_FIREBASE_APP_ID=
 VITE_R2_PUBLIC_URL=https://pub-44598954bf774754af38263b7890873b.r2.dev
 ```
 
+## Checks
+- `npm test` — unit tests (node:test, `tests/*.test.mjs`): game recognition, BIOS zip, save gzip, download sizes, link previews.
+- GitHub Actions: `.github/workflows/ci.yml` (lint + tests + build on every push/PR), `health.yml` (daily 06:17 UTC and
+  on demand: both domains, isolated player page, a game's link preview, API health + 401, `check:catalog`; a failed run emails the owner).
+- API limits (api/src/index.js): 30 writes / 300 reads per minute per account, 60 stats events per minute per IP;
+  300 MB / 2000 files of cloud storage per account (413 "Cloud storage full"). Local tests can shrink it with `--var QUOTA_MB:1`.
+
 ## Local dev
 ```bash
 npm install

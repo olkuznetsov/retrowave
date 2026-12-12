@@ -87,7 +87,9 @@ async function saveState({ state }) {
   } catch (err) {
     console.error('Save failed:', err);
     reportError('save-failed', `save: ${err?.message || err}`);
-    say(savedLocally ? 'Saved on this device · cloud sync failed' : 'Save failed');
+    const why = /storage full/i.test(err?.message) ? 'cloud storage is full — delete old saves on the game page'
+      : /too many/i.test(err?.message) ? 'too many saves at once, try again in a minute' : 'cloud sync failed';
+    say(savedLocally ? `Saved on this device · ${why}` : 'Save failed');
   }
 }
 

@@ -18,7 +18,7 @@ async function catalog() {
 
 const abs = (path) => (!path ? null : /^https?:\/\//.test(path) ? path : `${R2}/${path}`);
 
-async function metaFor(url) {
+export async function metaFor(url) {
   const m = ROUTE.exec(url.pathname);
   if (!m) return null;
   const [, , consoleId, gameId] = m;

@@ -20,9 +20,15 @@
 //   PUT    /library/:console/:game            ← JSON entry (metadata only — ROM files never leave the device)
 //   DELETE /library/:console/:game
 //
+// Limits: 30 writes / 300 reads per minute per account, 60 stats events per minute per IP (429 when over);
+// 300 MB / 2000 files of cloud storage per account (413 "Cloud storage full" on new saves and cards).
+//
 // Every request needs `Authorization: Bearer <Firebase ID token>`; objects live under <uid>/.
 
 const KEEP_PER_GAME = 5;
+// Per-account cloud quota (save states + screenshots + memory cards + library) — the free R2 tier is 10 GB in all
+const QUOTA_BYTES = 300 * 1024 * 1024;
+const QUOTA_OBJECTS = 2000;
 const MAX_STATE_BYTES = 32 * 1024 * 1024;
 const MAX_SHOT_BYTES = 2 * 1024 * 1024;
 const ID = /^[a-z0-9-]{1,64}$/;
@@ -65,6 +71,7 @@ async function route(request, env) {
   const uid = await verifyFirebaseToken(request, env);
   const prefix = `${uid}/${consoleId}/${gameId}/`;
   const method = request.method;
+  await limit(isWrite(method) ? env.WRITE_LIMITER : env.READ_LIMITER, uid);
 
   if (!saveId && method === 'GET') return json(await listSaves(env, prefix));
   if (!saveId && method === 'PUT') return json(await putSave(request, env, prefix), 201);
@@ -91,6 +98,10 @@ async function recordEvent(request, env) {
   const allowed = env.ALLOWED_ORIGINS.split(',').includes(origin) || /^https:\/\/[a-z0-9-]+\.retrowave\.pages\.dev$/.test(origin);
   const ua = request.headers.get('User-Agent') || '';
   if (!allowed || BOTS.test(ua)) return ok; // silently ignore — nothing to tell a bot
+  if (env.EVENT_LIMITER) {
+    const { success } = await env.EVENT_LIMITER.limit({ key: request.headers.get('CF-Connecting-IP') || 'unknown' });
+    if (!success) return ok; // stats are best-effort: drop the excess quietly
+  }
 
   let body;
   try {
@@ -181,6 +192,32 @@ async function sha256hex(text) {
   return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
+// ---------- limits ----------
+
+async function limit(limiter, key) {
+  if (!limiter) return; // local dev without the binding
+  const { success } = await limiter.limit({ key });
+  if (!success) throw new HttpError(429, 'Too many requests — try again in a minute');
+}
+
+const isWrite = (method) => method === 'PUT' || method === 'POST' || method === 'DELETE';
+
+async function checkQuota(env, uid, incoming) {
+  let bytes = 0;
+  let count = 0;
+  let cursor;
+  for (let page = 0; page < 5; page++) {
+    const listed = await env.SAVES.list({ prefix: `${uid}/`, cursor });
+    for (const o of listed.objects) { bytes += o.size; count++; }
+    if (!listed.truncated) break;
+    cursor = listed.cursor;
+  }
+  const quota = env.QUOTA_MB ? Number(env.QUOTA_MB) * 1048576 : QUOTA_BYTES; // QUOTA_MB: tests only
+  if (bytes + incoming > quota || count >= QUOTA_OBJECTS) {
+    throw new HttpError(413, `Cloud storage full (${Math.round(bytes / 1048576)} of ${Math.round(quota / 1048576)} MB) — delete old saves`);
+  }
+}
+
 const LIBRARY_MAX = 500;
 const LIBRARY_FIELDS = {
   title: 'string', tags: 'string', year: 'number', cover: 'string', fileName: 'string',
@@ -191,6 +228,7 @@ async function routeLibrary(request, env, parts) {
   const [, consoleId, gameId, ...rest] = parts;
   if (rest.length || (consoleId !== undefined && (!ID.test(consoleId) || !ID.test(gameId || '')))) throw new HttpError(404, 'Not found');
   const uid = await verifyFirebaseToken(request, env);
+  await limit(isWrite(request.method) ? env.WRITE_LIMITER : env.READ_LIMITER, uid);
   const key = `${uid}/library.json`;
   const read = async () => (await (await env.SAVES.get(key))?.json()) || [];
   const write = (list) => env.SAVES.put(key, JSON.stringify(list), { httpMetadata: { contentType: 'application/json' } });
@@ -229,6 +267,7 @@ async function routeCards(request, env, parts) {
   const uid = await verifyFirebaseToken(request, env);
   const key = `${uid}/${consoleId}/${gameId}/memcard`;
   const method = request.method;
+  await limit(isWrite(method) ? env.WRITE_LIMITER : env.READ_LIMITER, uid);
 
   if (!extra && method === 'GET') {
     const head = await env.SAVES.head(key);
@@ -241,6 +280,7 @@ async function routeCards(request, env, parts) {
     const body = await request.arrayBuffer();
     if (body.byteLength === 0) throw new HttpError(400, 'Empty card');
     if (body.byteLength > MAX_CARD_BYTES) throw new HttpError(413, 'Card too large');
+    await checkQuota(env, uid, body.byteLength * 2); // the replaced card is kept as .prev
 
     const previous = await env.SAVES.get(key);
     if (previous) {
@@ -275,6 +315,7 @@ async function putSave(request, env, prefix) {
   if (!(state instanceof File) || state.size === 0) throw new HttpError(400, 'Missing state');
   if (state.size > MAX_STATE_BYTES) throw new HttpError(413, 'State too large');
   if (shot instanceof File && shot.size > MAX_SHOT_BYTES) throw new HttpError(413, 'Screenshot too large');
+  await checkQuota(env, prefix.split('/')[0], state.size + (shot instanceof File ? shot.size : 0));
 
   const id = String(Date.now());
   await env.SAVES.put(`${prefix}${id}.state`, await state.arrayBuffer(), {

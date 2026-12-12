@@ -1,0 +1,42 @@
+# Daily (and on demand): is the live site up and the catalog intact? A failed run emails the repo owner.
+name: Health
+
+on:
+  schedule:
+    - cron: '17 6 * * *'   # 08:17 / 09:17 Kyiv
+  workflow_dispatch:
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Site, player page, link previews, API
+        run: |
+          set -euo pipefail
+          api=https://retrowave-api.askuznetsov6996.workers.dev
+          for site in https://retrowave.pages.dev https://retrowave.askuznetsov6996.workers.dev; do
+            echo "== $site"
+            curl -fsS "$site/" | grep -q '<title>RetroWave'
+            # the player page must be cross-origin isolated (PSP needs it)
+            curl -fsSIL "$site/emulator.html" | grep -qi 'cross-origin-embedder-policy: credentialless'
+            # a game page carries its own link preview
+            curl -fsS -A 'TelegramBot (like TwitterBot)' "$site/console/ps1/gran-turismo" | grep -q 'og:image" content="https://pub-[^"]*/og/ps1/gran-turismo.png'
+          done
+          curl -fsS "$api/health" | grep -q '"ok":true'
+          # unauthenticated requests must be refused
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$api/saves/ps1/spyro-the-dragon")" = 401
+          echo "all live checks passed"
+
+  catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Public URLs only — no secrets needed
+      - run: npm run check:catalog
