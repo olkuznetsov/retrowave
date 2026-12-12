@@ -9,6 +9,11 @@ export default function ProfilePage() {
   const { favorites } = useFavorites();
   const navigate = useNavigate();
 
+  // Favorites whose game is still in the catalog — removed games are skipped and not counted
+  const shownFavorites = favorites
+    .map(fav => ({ fav, consoleData: getConsole(fav.consoleId), game: getGame(fav.consoleId, fav.gameId) }))
+    .filter(({ consoleData, game }) => consoleData && game);
+
   if (!user) {
     return (
       <div className={styles.notLoggedIn}>
@@ -39,10 +44,10 @@ export default function ProfilePage() {
           <svg width="20" height="20" viewBox="0 0 24 24" fill="#ff6b9d" stroke="#ff6b9d" strokeWidth="2">
             <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
           </svg>
-          Favorite Games ({favorites.length})
+          Favorite Games ({shownFavorites.length})
         </h2>
 
-        {favorites.length === 0 ? (
+        {shownFavorites.length === 0 ? (
           <div className={styles.emptyFavs}>
             <p>No favorites yet.</p>
             <p className={styles.emptyHint}>
@@ -51,11 +56,7 @@ export default function ProfilePage() {
           </div>
         ) : (
           <div className={styles.favsGrid}>
-            {favorites.map((fav) => {
-              const console = getConsole(fav.consoleId);
-              const game = getGame(fav.consoleId, fav.gameId);
-              if (!console || !game) return null;
-
+            {shownFavorites.map(({ fav, consoleData, game }) => {
               return (
                 <div
                   key={fav.id}
@@ -67,7 +68,7 @@ export default function ProfilePage() {
                   </div>
                   <div className={styles.favInfo}>
                     <h4 className={styles.favTitle}>{game.title}</h4>
-                    <span className={styles.favConsole}>{console.shortName}</span>
+                    <span className={styles.favConsole}>{consoleData.shortName}</span>
                   </div>
                 </div>
               );

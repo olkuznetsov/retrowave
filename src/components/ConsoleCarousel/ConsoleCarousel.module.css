@@ -200,6 +200,54 @@
   max-width: 200px;
 }
 
+.enterBtn:disabled,
+.enterBtn:disabled:hover {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+  border-color: var(--panel-border);
+}
+
+.gameCount {
+  margin-top: var(--space-sm);
+  font-family: var(--font-heading);
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--ffx-glow);
+}
+
+.soonBadge {
+  display: inline-block;
+  margin-top: var(--space-sm);
+  padding: 3px 12px;
+  font-family: var(--font-heading);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-xl);
+}
+
+/* Console without games: browsable, but not enterable */
+.consoleCardSoon {
+  cursor: default;
+}
+
+.consoleCardSoon:hover {
+  transform: none;
+  box-shadow: var(--panel-glow);
+  border-color: var(--panel-border);
+}
+
+.consoleCardSoon .consolePlaceholderLarge {
+  opacity: 0.55;
+}
+
 /* ── Dot Indicators ── */
 .dots {
   display: flex;

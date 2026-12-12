@@ -120,8 +120,8 @@ npm run deploy:mirror   # only Workers mirror (wrangler.mirror.jsonc)
 - Firebase Google sign-in on the mirror needs `retrowave.askuznetsov6996.workers.dev` in
   Firebase Console → Authentication → Settings → Authorized domains.
 
-## Known issues / future work
-- ROM library is small (sample games only) — needs expansion
-- Save states work per-user in Firestore but no UI to manage/delete them yet
-- NDS (melonds) and Saturn (yabause) cores are heavy and slow to load
-- No search / filter on the game list yet
+## Plan & known issues
+See `ROADMAP.md` — the source of truth for work (audit of 12.12.2026, tasks R1–R5, journal).
+- `GAMES` in `src/data/consoles.js` lists only games whose ROM is on R2; consoles without games
+  show as "Coming soon" in the carousel.
+- NDS (melonds) and Saturn (yabause) cores are heavy and slow to load.

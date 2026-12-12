@@ -1,8 +1,16 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { CONSOLES } from '../../data/consoles';
+import { CONSOLES as ALL_CONSOLES, getGamesForConsole } from '../../data/consoles';
 import styles from './ConsoleCarousel.module.css';
+
+// Playable consoles first (the carousel opens on one); the rest are shown as "coming soon"
+const withCounts = ALL_CONSOLES.map(c => ({ ...c, gameCount: getGamesForConsole(c.id).length }));
+const CONSOLES = [
+  ...withCounts.filter(c => c.gameCount > 0),
+  ...withCounts.filter(c => c.gameCount === 0),
+];
+const READY_COUNT = CONSOLES.filter(c => c.gameCount > 0).length;
 
 export default function ConsoleCarousel() {
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -11,8 +19,13 @@ export default function ConsoleCarousel() {
   const navigate = useNavigate();
 
   const current = CONSOLES[currentIndex];
+  const isReady = current.gameCount > 0;
   const prevIndex = (currentIndex - 1 + CONSOLES.length) % CONSOLES.length;
   const nextIndex = (currentIndex + 1) % CONSOLES.length;
+
+  const enterConsole = useCallback(() => {
+    if (isReady) navigate(`/console/${current.id}`);
+  }, [isReady, navigate, current.id]);
 
   const goNext = useCallback(() => {
     setDirection(1);
@@ -36,11 +49,11 @@ export default function ConsoleCarousel() {
     const handleKey = (e) => {
       if (e.key === 'ArrowLeft') goPrev();
       if (e.key === 'ArrowRight') goNext();
-      if (e.key === 'Enter') navigate(`/console/${current.id}`);
+      if (e.key === 'Enter') enterConsole();
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [goPrev, goNext, navigate, current.id]);
+  }, [goPrev, goNext, enterConsole]);
 
   const slideVariants = {
     enter: (dir) => ({
@@ -73,7 +86,8 @@ export default function ConsoleCarousel() {
         Choose Your Console
       </h1>
       <p className={styles.subtitle}>
-        {CONSOLES.length} classic systems ready to play
+        {READY_COUNT} {READY_COUNT === 1 ? 'system' : 'systems'} ready to play
+        {CONSOLES.length > READY_COUNT && ` · ${CONSOLES.length - READY_COUNT} coming soon`}
       </p>
 
       {/* Carousel Track */}
@@ -106,8 +120,8 @@ export default function ConsoleCarousel() {
             className={styles.centerCard}
           >
             <div
-              className={styles.consoleCard}
-              onClick={() => navigate(`/console/${current.id}`)}
+              className={`${styles.consoleCard} ${isReady ? '' : styles.consoleCardSoon}`}
+              onClick={enterConsole}
             >
               <div className={styles.consoleImageWrap}>
                 <div
@@ -129,13 +143,21 @@ export default function ConsoleCarousel() {
                   <span className={styles.manufacturer}>{current.manufacturer}</span>
                 </div>
                 <p className={styles.consoleDesc}>{current.description}</p>
+                {isReady ? (
+                  <p className={styles.gameCount}>
+                    {current.gameCount} {current.gameCount === 1 ? 'game' : 'games'}
+                  </p>
+                ) : (
+                  <span className={styles.soonBadge}>Coming soon</span>
+                )}
               </div>
 
               <button
                 className={`btn-ffx ${styles.enterBtn}`}
+                disabled={!isReady}
                 onClick={(e) => {
                   e.stopPropagation();
-                  navigate(`/console/${current.id}`);
+                  enterConsole();
                 }}
               >
                 Enter

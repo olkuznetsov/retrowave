@@ -288,67 +288,9 @@ export const CONSOLES = [
   },
 ];
 
-// Sample games data — in production, this would be much larger
+// Playable catalog — only games whose ROM is on R2 (check: curl -I every rom/cover URL)
 // ROM URLs point to Cloudflare R2
 export const GAMES = {
-  nes: [
-    {
-      id: 'super-mario-bros',
-      title: 'Super Mario Bros.',
-      rom: `${R2_BASE}/roms/nes/super-mario-bros.nes`,
-      cover: `${R2_BASE}/covers/nes/super-mario-bros.jpg`,
-      year: 1985,
-      genre: 'Platformer',
-      description: 'The iconic side-scrolling platformer that defined a generation. Run, jump, and save the princess!',
-    },
-    {
-      id: 'legend-of-zelda',
-      title: 'The Legend of Zelda',
-      rom: `${R2_BASE}/roms/nes/legend-of-zelda.nes`,
-      cover: `${R2_BASE}/covers/nes/legend-of-zelda.jpg`,
-      year: 1986,
-      genre: 'Action-Adventure',
-      description: 'Explore the vast land of Hyrule in this groundbreaking open-world adventure.',
-    },
-    {
-      id: 'mega-man-2',
-      title: 'Mega Man 2',
-      rom: `${R2_BASE}/roms/nes/mega-man-2.nes`,
-      cover: `${R2_BASE}/covers/nes/mega-man-2.jpg`,
-      year: 1988,
-      genre: 'Action Platformer',
-      description: 'The definitive Mega Man experience with perfect level design and memorable robot masters.',
-    },
-  ],
-  snes: [
-    {
-      id: 'super-mario-world',
-      title: 'Super Mario World',
-      rom: `${R2_BASE}/roms/snes/super-mario-world.sfc`,
-      cover: `${R2_BASE}/covers/snes/super-mario-world.jpg`,
-      year: 1990,
-      genre: 'Platformer',
-      description: 'Mario\'s 16-bit debut with Yoshi, secret exits, and the legendary Star Road.',
-    },
-    {
-      id: 'chrono-trigger',
-      title: 'Chrono Trigger',
-      rom: `${R2_BASE}/roms/snes/chrono-trigger.sfc`,
-      cover: `${R2_BASE}/covers/snes/chrono-trigger.jpg`,
-      year: 1995,
-      genre: 'RPG',
-      description: 'A time-traveling RPG masterpiece by the dream team of Square\'s finest creators.',
-    },
-    {
-      id: 'super-metroid',
-      title: 'Super Metroid',
-      rom: `${R2_BASE}/roms/snes/super-metroid.sfc`,
-      cover: `${R2_BASE}/covers/snes/super-metroid.jpg`,
-      year: 1994,
-      genre: 'Action-Adventure',
-      description: 'The atmospheric sci-fi adventure that perfected the Metroidvania genre.',
-    },
-  ],
   ps1: [
     {
       id: 'spyro-the-dragon',
@@ -358,24 +300,6 @@ export const GAMES = {
       year: 1998,
       genre: 'Platformer',
       description: 'Soar through colorful worlds as the young purple dragon on a quest to save his kind.',
-    },
-    {
-      id: 'crash-bandicoot',
-      title: 'Crash Bandicoot',
-      rom: `${R2_BASE}/roms/ps1/crash-bandicoot.bin`,
-      cover: `${R2_BASE}/covers/ps1/crash-bandicoot.jpg`,
-      year: 1996,
-      genre: 'Platformer',
-      description: 'The whirling, jumping marsupial takes on Dr. Neo Cortex in this 3D platforming classic.',
-    },
-    {
-      id: 'final-fantasy-7',
-      title: 'Final Fantasy VII',
-      rom: `${R2_BASE}/roms/ps1/ff7.bin`,
-      cover: `${R2_BASE}/covers/ps1/ff7.jpg`,
-      year: 1997,
-      genre: 'RPG',
-      description: 'The legendary RPG that changed gaming forever. Join Cloud in the fight against Sephiroth.',
     },
     {
       id: 'gran-turismo',
@@ -430,66 +354,6 @@ export const GAMES = {
       year: 2000,
       genre: 'Racing',
       description: 'A love letter to Porsche — 80 cars spanning 5 decades of the legendary German marque.',
-    },
-  ],
-  gba: [
-    {
-      id: 'pokemon-emerald',
-      title: 'Pokemon Emerald',
-      rom: `${R2_BASE}/roms/gba/pokemon-emerald.gba`,
-      cover: `${R2_BASE}/covers/gba/pokemon-emerald.jpg`,
-      year: 2004,
-      genre: 'RPG',
-      description: 'The definitive Hoenn experience with the Battle Frontier and Rayquaza storyline.',
-    },
-    {
-      id: 'fire-emblem',
-      title: 'Fire Emblem',
-      rom: `${R2_BASE}/roms/gba/fire-emblem.gba`,
-      cover: `${R2_BASE}/covers/gba/fire-emblem.jpg`,
-      year: 2003,
-      genre: 'Tactical RPG',
-      description: 'The first Fire Emblem released in the West, a masterclass in tactical strategy.',
-    },
-  ],
-  n64: [
-    {
-      id: 'super-mario-64',
-      title: 'Super Mario 64',
-      rom: `${R2_BASE}/roms/n64/super-mario-64.z64`,
-      cover: `${R2_BASE}/covers/n64/super-mario-64.jpg`,
-      year: 1996,
-      genre: 'Platformer',
-      description: 'The game that defined 3D platforming. Collect Power Stars across Peach\'s Castle.',
-    },
-    {
-      id: 'ocarina-of-time',
-      title: 'The Legend of Zelda: Ocarina of Time',
-      rom: `${R2_BASE}/roms/n64/ocarina-of-time.z64`,
-      cover: `${R2_BASE}/covers/n64/ocarina-of-time.jpg`,
-      year: 1998,
-      genre: 'Action-Adventure',
-      description: 'Often called the greatest game ever made. Journey through time to save Hyrule.',
-    },
-  ],
-  genesis: [
-    {
-      id: 'sonic-2',
-      title: 'Sonic the Hedgehog 2',
-      rom: `${R2_BASE}/roms/genesis/sonic-2.md`,
-      cover: `${R2_BASE}/covers/genesis/sonic-2.jpg`,
-      year: 1992,
-      genre: 'Platformer',
-      description: 'Sonic and Tails team up in the fastest, most thrilling Genesis game ever made.',
-    },
-    {
-      id: 'streets-of-rage-2',
-      title: 'Streets of Rage 2',
-      rom: `${R2_BASE}/roms/genesis/streets-of-rage-2.md`,
-      cover: `${R2_BASE}/covers/genesis/streets-of-rage-2.jpg`,
-      year: 1992,
-      genre: 'Beat-em-up',
-      description: 'The pinnacle of side-scrolling beat-em-ups with an legendary Yuzo Koshiro soundtrack.',
     },
   ],
 };
