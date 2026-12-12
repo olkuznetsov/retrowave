@@ -36,7 +36,7 @@ export default function PlayPage() {
     <EmulatorPlayer
       game={game}
       consoleData={consoleData}
-      onExit={() => navigate(`/console/${consoleId}`)}
+      onExit={() => navigate(game.own ? `/console/${consoleId}` : `/console/${consoleId}/${game.id}`)}
     />
   );
 }

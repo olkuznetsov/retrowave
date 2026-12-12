@@ -42,7 +42,7 @@ export default function EmulatorPlayer({ game, consoleData, onExit }) {
       core: consoleData.core,
       console: consoleData.id,
       // Mobile exit (EmulatorJS "Exit") goes back to the game list, not to this /play redirect
-      returnUrl: `${window.location.origin}/console/${consoleData.id}`,
+      returnUrl: `${window.location.origin}/console/${consoleData.id}${game.own ? '' : `/${game.id}`}`,
     });
     if (game.own) {
       // The player page asks for the file itself (works the same in the iframe and on mobile)

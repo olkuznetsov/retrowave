@@ -33,7 +33,7 @@ export default defineConfig([
     languageOptions: { globals: globals.node },
   },
   {
-    files: ['api/**/*.js'],
-    languageOptions: { globals: globals.serviceworker },
+    files: ['api/**/*.js', 'edge/**/*.js', 'functions/**/*.js'],
+    languageOptions: { globals: { ...globals.serviceworker, HTMLRewriter: 'readonly' } },
   },
 ])

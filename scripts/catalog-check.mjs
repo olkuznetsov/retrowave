@@ -30,7 +30,7 @@ for (const [consoleId, list] of Object.entries(games)) {
     else if (consoleData && !consoleData.extensions.some(ext => g.rom.toLowerCase().endsWith(ext))) {
       problems.push(`${label}: ${g.rom} is not a ${consoleData.extensions.join('/')} file`);
     }
-    for (const [kind, path] of [['rom', g.rom], ['cover', g.cover]]) {
+    for (const [kind, path] of [['rom', g.rom], ['cover', g.cover], ['og', g.og]]) {
       if (!path) continue;
       const url = /^https?:\/\//.test(path) ? path : `${PUBLIC_URL}/${path}`;
       urls.set(url, [...(urls.get(url) || []), `${label} ${kind}`]);

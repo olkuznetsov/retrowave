@@ -69,7 +69,7 @@ export default function ProfilePage() {
                 <div
                   key={fav.id}
                   className={`glass-panel ${styles.favCard}`}
-                  onClick={() => navigate(`/console/${fav.consoleId}`)}
+                  onClick={() => navigate(`/console/${fav.consoleId}/${fav.gameId}`)}
                 >
                   <div className={styles.favCover}>
                     <GameCover

@@ -152,6 +152,13 @@ URL after its UUID and can't take a File for the BIOS.
   (metadata only — ROMs never leave the device). Continue = `/play/<console>/own?lib=<id>&libTitle&libFile`.
 - Box art: libretro-thumbnails via jsDelivr, shrunk to a ~30 KB JPEG once and stored with the entry.
 
+## Link previews
+Each game has a page `/console/<console>/<game>` (the selected game lives in the URL; "Share" copies it).
+Crawlers don't run JS, so `/console/*` and `/play/*` go through the edge: Pages Functions (`functions/console`,
+`functions/play`) and the mirror worker (`edge/mirror-worker.js`, `run_worker_first`) both call `edge/og.js`, which
+rewrites index.html's title/description/og tags from catalog.json — og:image = the game's card `og/<console>/<id>.png`
+on R2 (`npm run render:og`), else its cover. The rest of the site is plain static files.
+
 ## Stats (anonymous)
 `src/lib/track.js` → `POST /event` on retrowave-api → D1 `retrowave-stats` (schema: `api/migrations/`, apply with
 `npx wrangler d1 migrations apply retrowave-stats --remote --config api/wrangler.jsonc`). No cookies/IP/accounts; never
@@ -166,6 +173,7 @@ npm run upload -- "Gran Turismo (USA).chd" ps1 --cover gt.jpg --year 1997 --genr
 npm run upload -- ps1 --id gran-turismo --cover new.jpg      # edit an existing game
 npm run upload -- ps1 --id gran-turismo --remove             # drop it from the catalog (files stay)
 npm run check:catalog                                        # every entry valid, every file 200 + CORS
+npm run render:og -- ps1/gran-turismo                        # its 1200x630 link-preview card (design/og-game.html)
 ```
 - id/title default to the file name without "(USA)"-style tags; the extension must fit the console.
 - `CATALOG_KEY=catalog-test.json npm run …` works on a scratch catalog the site never reads.

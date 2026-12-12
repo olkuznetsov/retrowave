@@ -36,6 +36,7 @@ export default function App() {
               <Route element={<Layout />}>
                 <Route path="/" element={<HomePage />} />
                 <Route path="/console/:consoleId" element={<ConsolePage />} />
+                <Route path="/console/:consoleId/:gameId" element={<ConsolePage />} />
                 <Route path="/profile" element={<ProfilePage />} />
                 <Route path="/stats" element={<StatsPage />} />
               </Route>

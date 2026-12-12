@@ -8,5 +8,12 @@
   "compatibility_date": "2026-06-01",
   "workers_dev": true,
   "preview_urls": false,
-  "assets": { "directory": "./dist", "not_found_handling": "single-page-application" }
+  // /console/* and /play/* go through the worker first: per-game link previews (edge/og.js); everything else is static
+  "main": "edge/mirror-worker.js",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/console/*", "/play/*"]
+  }
 }

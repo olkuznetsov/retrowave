@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { getConsole, getGamesForConsole, canPlayOwnRom } from '../data/consoles';
 import GameList from '../components/GameList/GameList';
@@ -6,12 +5,14 @@ import GameInfo from '../components/GameInfo/GameInfo';
 import styles from './ConsolePage.module.css';
 
 export default function ConsolePage() {
-  const { consoleId } = useParams();
-  const [selectedGame, setSelectedGame] = useState(null);
+  // The selected game lives in the URL (/console/ps1/gran-turismo), so it can be shared with a proper preview
+  const { consoleId, gameId } = useParams();
   const navigate = useNavigate();
 
   const consoleData = getConsole(consoleId);
   const games = getGamesForConsole(consoleId);
+  const selectedGame = (gameId && games.find(g => g.id === gameId)) || null;
+  const setSelectedGame = (game) => navigate(`/console/${consoleId}/${game.id}`, { replace: true });
   const ownRom = canPlayOwnRom(consoleData);
   const exts = consoleData?.extensions.filter(e => e !== '.cue').join(' / ');
   const playOwn = () => navigate(`/play/${consoleId}/own`);

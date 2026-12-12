@@ -108,3 +108,4 @@ catalog.games[consoleArg] = existing ? list.map(g => (g.id === id ? entry : g)) 
 const backup = await putCatalog(catalog);
 console.log(`✓ ${CATALOG_KEY} updated (previous kept as ${backup})`);
 console.log('  Check it: npm run check:catalog — the site picks it up on the next page load, no deploy needed.');
+console.log(`  Link-preview card: npm run render:og -- ${consoleArg}/${id}`);

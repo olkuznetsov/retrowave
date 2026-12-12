@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import FavoriteButton from '../FavoriteButton/FavoriteButton';
 import GameCover from '../GameCover/GameCover';
@@ -47,7 +48,10 @@ export default function GameInfo({ game, consoleId, consoleName }) {
       <div className={styles.details}>
         <div className={styles.titleRow}>
           <h2 className={styles.title}>{game.title}</h2>
-          <FavoriteButton consoleId={consoleId} gameId={game.id} size={28} />
+          <div className={styles.titleActions}>
+            <ShareButton game={game} consoleId={consoleId} consoleName={consoleName} />
+            <FavoriteButton consoleId={consoleId} gameId={game.id} size={28} />
+          </div>
         </div>
 
         <div className={styles.meta}>
@@ -80,5 +84,38 @@ export default function GameInfo({ game, consoleId, consoleName }) {
         <SavesList consoleId={consoleId} gameId={game.id} />
       </div>
     </div>
+  );
+}
+
+// Share this game's page — its link shows the game's own preview card in Telegram, Threads, etc.
+function ShareButton({ game, consoleId, consoleName }) {
+  const [copied, setCopied] = useState(false);
+  const share = async () => {
+    const url = `${window.location.origin}/console/${consoleId}/${game.id}`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: `${game.title} — RetroWave`, text: `${game.title} (${consoleName}) — play it in your browser`, url });
+        return;
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      window.prompt('Copy this link:', url);
+    }
+  };
+  return (
+    <button type="button" className={styles.shareBtn} onClick={share} title="Share this game" aria-label="Share this game">
+      {copied ? 'Link copied' : (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />
+          <line x1="8.6" y1="13.5" x2="15.4" y2="17.5" /><line x1="15.4" y1="6.5" x2="8.6" y2="10.5" />
+        </svg>
+      )}
+    </button>
   );
 }
