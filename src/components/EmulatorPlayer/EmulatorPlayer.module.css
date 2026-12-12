@@ -187,3 +187,35 @@
   opacity: 1;
   border-color: rgba(255, 255, 255, 0.5);
 }
+
+.crtBtn {
+  position: absolute;
+  top: var(--space-md);
+  right: calc(var(--space-md) + 140px);
+  z-index: 310;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: rgba(255, 255, 255, 0.8);
+  font-family: var(--font-heading);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  cursor: pointer;
+  opacity: 0.6;
+  transition: opacity var(--transition-fast);
+}
+
+.crtBtn:hover {
+  opacity: 1;
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+.crtOn {
+  opacity: 0.9;
+  color: var(--ffx-glow, #6ecbf5);
+  border-color: var(--ffx-glow, #6ecbf5);
+}

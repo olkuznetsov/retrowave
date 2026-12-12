@@ -89,5 +89,8 @@
   "Submit": "Готово",
   "Note that some cheats require a restart to disable": "Деякі чіти вимикаються лише після перезапуску",
   "Cache Manager": "Кеш",
-  "Clear All": "Очистити все"
+  "Clear All": "Очистити все",
+  "Rewind": "Назад",
+  "Rewind Enabled": "Перемотка назад",
+  "Rewind Granularity": "Крок перемотки"
 }

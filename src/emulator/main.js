@@ -15,7 +15,7 @@ import {
 } from '../lib/saves';
 import { identify, boxArtThumb, GAMEDB_CREDIT } from '../lib/gamedb';
 import { track } from '../lib/track';
-import { getConsole } from '../data/consoles';
+import { getConsole, hasRewind } from '../data/consoles';
 import { storedZip } from '../lib/zip';
 import { t, lang } from '../i18n';
 
@@ -157,6 +157,65 @@ const startState = startParam && canSave()
   ? fetchStartState(startParam).catch(err => { console.error('Start save failed:', err); return null; })
   : null;
 
+// ---------- rewind & CRT filter ----------
+
+const rewindOn = hasRewind(consoleId);
+const CRT_SHADER = 'crt-easymode.glslp'; // one of EmulatorJS's built-in shaders: scanlines, slight glow, no curvature
+const CRT_KEY = 'retrowave:crt'; // the player's choice, for every game: '1' on, '0' off
+
+const crtActive = () => {
+  const s = emu()?.allSettings?.shader;
+  return Boolean(s) && s !== 'disabled';
+};
+
+function showCrtState() {
+  const on = crtActive();
+  const b = document.getElementById('mb-crt');
+  if (b) b.classList.toggle('on', on);
+  if (window.parent !== window) window.parent.postMessage({ type: 'retrowave:crt-state', on }, window.location.origin);
+}
+
+function applyShader(value) {
+  emu().changeSettingOption('shader', value); // the EmulatorJS menu shows the same
+  emu().menuOptionChanged('shader', value);   // applies it and keeps it in that game's settings
+}
+
+function toggleCrt() {
+  if (!emu()?.started) return;
+  const on = !crtActive();
+  applyShader(on ? CRT_SHADER : 'disabled');
+  try { localStorage.setItem(CRT_KEY, on ? '1' : '0'); } catch { /* private mode */ }
+  say(on ? t('CRT filter on') : t('CRT filter off'), 2000);
+  showCrtState();
+}
+
+let crtAndRewindReady = false;
+function setUpCrtAndRewind() {
+  if (crtAndRewindReady) return; // once per page, even if the game restarts
+  crtAndRewindReady = true;
+  let wanted = null;
+  try { wanted = localStorage.getItem(CRT_KEY); } catch { /* private mode */ }
+  if (wanted === '1' && !crtActive()) applyShader(CRT_SHADER);
+  showCrtState();
+
+  // Desktop: the site's own CRT button sits outside the iframe
+  window.addEventListener('message', (e) => {
+    if (e.origin === window.location.origin && e.data?.type === 'retrowave:crt') toggleCrt();
+  });
+
+  if (!rewindOn) return;
+  // Hold Backspace to rewind (EmulatorJS has the feature but no key for it)
+  const hold = (down) => (e) => {
+    if (e.key !== 'Backspace' || e.target?.closest?.('input, textarea, [contenteditable]')) return;
+    e.preventDefault();
+    if (e.repeat) return;
+    try { emu().gameManager.functions.toggleRewind(down ? 1 : 0); } catch { /* not running */ }
+  };
+  document.addEventListener('keydown', hold(true));
+  document.addEventListener('keyup', hold(false));
+  window.addEventListener('blur', () => { try { emu().gameManager.functions.toggleRewind(0); } catch { /* */ } });
+}
+
 // ---------- phones ----------
 
 const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
@@ -181,6 +240,7 @@ function setUpMobileBar() {
   });
   document.getElementById('mb-save').onclick = () => emu().elements.bottomBar.saveState[0].click();
   document.getElementById('mb-load').onclick = () => emu().elements.bottomBar.loadState[0].click();
+  document.getElementById('mb-crt').onclick = toggleCrt;
   document.getElementById('mb-exit').onclick = () => {
     flushInGameSaves(); // memory card first — then leave
     setTimeout(() => { window.location.href = params.get('returnUrl') || '/'; }, 400);
@@ -208,6 +268,7 @@ function mobileHints() {
 }
 
 async function onGameStart() {
+  setUpCrtAndRewind();
   if (isMobile) {
     setUpMobileBar();
     mobileHints();
@@ -465,6 +526,16 @@ function catchStartErrors() {
           return original.call(this, message);
         };
         cls.prototype.startGameError.reported = true;
+      }
+      // Rewind is "Rewind Enabled" in EmulatorJS's settings, read once as the emulator is created. Its default
+      // only counts for a game never played before, so answer it here: on, unless the player turned it off.
+      const preGet = cls?.prototype?.preGetSetting;
+      if (preGet && !preGet.patched) {
+        cls.prototype.preGetSetting = function preGetSetting(name) {
+          const value = preGet.call(this, name);
+          return name === 'rewindEnabled' && value == null && rewindOn ? 'enabled' : value;
+        };
+        cls.prototype.preGetSetting.patched = true;
       }
       EmulatorJSClass = cls;
     },

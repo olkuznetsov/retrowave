@@ -1,5 +1,6 @@
 import styles from './ControlsHelp.module.css';
 import { t } from '../../i18n';
+import { hasRewind } from '../../data/consoles';
 
 // EmulatorJS's default keyboard map (RetroPad): arrows, Z = A, X = B, A = X, S = Y, Q/E = L/R, Tab/R = L2/R2,
 // Enter = Start, V = Select. Each console's buttons named the way its own pad labels them.
@@ -32,6 +33,7 @@ export default function ControlsHelp({ consoleData, onClose }) {
                 ))}
                 <tr><td>Start</td><td><kbd>Enter</kbd></td></tr>
                 <tr><td>Select</td><td><kbd>V</kbd></td></tr>
+                {hasRewind(consoleData.id) && <tr><td>{t('Rewind')}</td><td>{t('hold')} <kbd>Backspace</kbd></td></tr>}
               </tbody>
             </table>
           </section>
@@ -44,6 +46,7 @@ export default function ControlsHelp({ consoleData, onClose }) {
               {t("Saves stay on this device, and in the cloud when you're signed in. In-game saves (memory card) are kept too.")}</p>
             <h3>{t('More')}</h3>
             <p>{t('Remap keys and buttons with the gamepad icon in that bar. Fullscreen is there too.')} <kbd>Esc</kbd> {t('leaves the game.')}</p>
+            <p>{t('The CRT button at the top makes the picture look like an old TV.')}</p>
           </section>
         </div>
       </div>

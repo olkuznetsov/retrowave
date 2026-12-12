@@ -29,6 +29,8 @@ export default {
   'Coming soon': 'Незабаром',
   'Enter': 'Відкрити',
   'Try these': 'Спробуйте',
+  'Game of the day': 'Гра дня',
+  'Surprise me': 'Мені пощастить',
   'Play': 'Грати',
   'Privacy': 'Приватність',
   'No ads, no tracking cookies': 'Без реклами й стежувальних cookie',
@@ -174,6 +176,12 @@ export default {
 
   // Player page (src/emulator/main.js, emulator.html)
   'Tap to Play': 'Торкніться, щоб грати',
+  'CRT filter': 'Фільтр «старий телевізор»',
+  'CRT filter on': 'Фільтр «старий телевізор» увімкнено',
+  'CRT filter off': 'Фільтр «старий телевізор» вимкнено',
+  'Rewind': 'Перемотка назад',
+  'hold': 'тримайте',
+  'The CRT button at the top makes the picture look like an old TV.': 'Кнопка CRT угорі робить картинку схожою на старий телевізор.',
   'Turn your phone sideways for a bigger picture': 'Поверніть телефон горизонтально — картинка буде більшою',
   'Tip: Share → Add to Home Screen, and RetroWave opens full screen like an app': 'Порада: «Поділитися» → «На початковий екран», і RetroWave відкриватиметься на весь екран, як застосунок',
   'Choose a file': 'Обрати файл',

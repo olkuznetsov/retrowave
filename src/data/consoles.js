@@ -319,6 +319,11 @@ export function canPlayOwnRom(consoleData) {
   return Boolean(consoleData) && consoleData.ownRom !== false;
 }
 
+// Rewind (hold Backspace / the Rewind touch button): 8- and 16-bit and handhelds only — every snapshot it
+// keeps costs memory, and a PS1 / PSP / N64 / Saturn buffer would eat a phone's RAM
+const REWIND = new Set(['nes', 'snes', 'gb', 'gbc', 'gba', 'vb', 'genesis', 'gg', 'atari2600', 'atari7800', 'lynx']);
+export const hasRewind = (consoleId) => REWIND.has(consoleId);
+
 // Helper to find a console by id
 export function getConsole(consoleId) {
   return CONSOLES.find(c => c.id === consoleId) || null;

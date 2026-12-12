@@ -39,6 +39,8 @@
       -webkit-tap-highlight-color: transparent;
     }
     #mobile-bar button:active { background: rgba(110, 203, 245, 0.45); }
+    #mobile-bar button.on { border-color: #6ecbf5; color: #6ecbf5; }
+    #mb-crt { font-size: 12px !important; letter-spacing: 0.5px; }
 
     /* Short hints mid-screen — in portrait that's the empty strip between picture and gamepad (turn the phone, add to Home Screen) */
     #hint {
@@ -199,6 +201,7 @@
     <button type="button" id="mb-exit" data-i18n-label="Exit">←</button>
     <button type="button" id="mb-save" data-i18n-label="Save State">💾</button>
     <button type="button" id="mb-load" data-i18n-label="Load State">↺</button>
+    <button type="button" id="mb-crt" data-i18n-label="CRT filter">TV</button>
   </div>
   <div id="hint" class="hidden" role="status"></div>
 

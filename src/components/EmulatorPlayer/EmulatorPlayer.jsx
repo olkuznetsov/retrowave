@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import ControlsHelp from '../ControlsHelp/ControlsHelp';
 import styles from './EmulatorPlayer.module.css';
@@ -36,6 +36,22 @@ export default function EmulatorPlayer({ game, consoleData, onExit }) {
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
   }, [game.own]);
+
+  // CRT filter: the player page applies it (EmulatorJS shader) and reports whether it's on
+  const frameRef = useRef(null);
+  const [crtOn, setCrtOn] = useState(null); // null until the game runs
+  useEffect(() => {
+    const onMessage = (e) => {
+      if (e.origin === window.location.origin && e.data?.type === 'retrowave:crt-state') setCrtOn(Boolean(e.data.on));
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, []);
+  const toggleCrt = () => {
+    const frame = frameRef.current;
+    frame?.contentWindow?.postMessage({ type: 'retrowave:crt' }, window.location.origin);
+    frame?.focus(); // keys go back to the game
+  };
 
   // Build emulator URL — memoize to avoid rebuilding on every render
   const emulatorUrl = useMemo(() => {
@@ -125,6 +141,17 @@ export default function EmulatorPlayer({ game, consoleData, onExit }) {
       </button>
 
       <button className={styles.helpBtn} onClick={() => setHelpOpen(true)} title={t('Controls')} aria-label={t('Controls')}>?</button>
+      {crtOn !== null && (
+        <button
+          className={`${styles.crtBtn} ${crtOn ? styles.crtOn : ''}`}
+          onClick={toggleCrt}
+          title={t('CRT filter')}
+          aria-label={t('CRT filter')}
+          aria-pressed={crtOn}
+        >
+          CRT
+        </button>
+      )}
       {helpOpen && <ControlsHelp consoleData={consoleData} onClose={closeHelp} />}
 
       <div className={styles.titleBar}>
@@ -140,6 +167,7 @@ export default function EmulatorPlayer({ game, consoleData, onExit }) {
       </div>
 
       <iframe
+        ref={frameRef}
         src={emulatorUrl}
         className={styles.iframe}
         title={t('Playing {title}', { title })}

@@ -124,6 +124,12 @@ navbar switch (localStorage `retrowave:lang`, reloads) or the browser's. The pla
 uploaded to R2 `emulatorjs/localization/`. Privacy: `privacy.html` + `privacy-uk.html`. Link previews stay English.
 New game: `npm run upload -- … --description-uk "…"`.
 
+## Player extras
+Rewind: on by default for consoles in `hasRewind` (src/data/consoles.js) — patched EmulatorJS `preGetSetting`; hold
+Backspace or the touch "Rewind" button. CRT filter: built-in `crt-easymode` shader, toggled by the CRT button (desktop,
+postMessage `retrowave:crt` into the iframe) or TV in the mobile quick bar; remembered in localStorage `retrowave:crt`.
+Home "Game of the day": src/components/GameOfTheDay/pick.js (Kyiv date, walks the whole catalog, no PSP).
+
 ## Search engines
 `public/robots.txt` (player/profile/stats not indexed) and `/sitemap.xml` (edge/sitemap.js from the catalog, served by
 `functions/sitemap.xml.js` and the mirror worker). Canonical address = the workers.dev mirror (pages.dev doesn't resolve
