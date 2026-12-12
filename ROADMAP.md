@@ -70,8 +70,8 @@
 - [x] **R5.1** Розбити бандл (Firebase/вхід — окремо, сторінки — lazy).
 - [x] **R5.2** Прибрати `howler`, перенести `@aws-sdk` у devDependencies, оновити `react-router`.
 - [x] **R5.3** Лінтер ігнорує `public/emulatorjs`, 11 помилок у `src` виправлені.
-- [ ] **R5.4** Правила Firestore у репо (`firestore.rules`) і перевірені. (Firebase Storage не використовується.)
-  ✅ правила в репо; ⏳ задеплоїти — Сашко: `npx firebase-tools login`, потім `npm run deploy:rules`.
+- [x] **R5.4** Правила Firestore у репо (`firestore.rules`) і перевірені. (Firebase Storage не використовується.)
+  ✅ задеплоєно 12.12 (Сашко, `npm run deploy:rules`); ⏳ обране з реальним акаунтом — разом з перевіркою R3.
 
 ---
 
@@ -129,3 +129,5 @@
   гра. `firestore.rules` (обране — лише власник, поля й id перевіряються; решта закрито), `firebase.json`, `.firebaserc`,
   `npm run deploy:rules`. Анонімно Firestore вже зараз 403; чужий доступ і сам деплой — за Сашком (немає Java для
   емулятора, вхід у Firebase — його). Обране через Firestore Lite з реальним акаунтом не перевірено — разом з R3.
+- **12.12.2026** — R5.4: Сашко увійшов у Firebase CLI і задеплоїв `firestore.rules` (скомпілювались, «released»).
+  Анонімно після деплою: читання обраного/`users`/старих `saves` і запис — 403.
