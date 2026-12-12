@@ -157,7 +157,61 @@ const startState = startParam && canSave()
   ? fetchStartState(startParam).catch(err => { console.error('Start save failed:', err); return null; })
   : null;
 
+// ---------- phones ----------
+
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+const isStandalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+let hintTimer = null;
+
+function showHint(text, ms = 6000) {
+  const el = document.getElementById('hint');
+  el.textContent = text;
+  el.classList.remove('hidden');
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(() => el.classList.add('hidden'), ms);
+  el.onclick = () => el.classList.add('hidden');
+}
+
+// Exit / Save State / Load State always one tap away (EmulatorJS keeps them inside its menu)
+function setUpMobileBar() {
+  const bar = document.getElementById('mobile-bar');
+  bar.querySelectorAll('[data-i18n-label]').forEach((b) => {
+    b.title = t(b.dataset.i18nLabel);
+    b.setAttribute('aria-label', t(b.dataset.i18nLabel));
+  });
+  document.getElementById('mb-save').onclick = () => emu().elements.bottomBar.saveState[0].click();
+  document.getElementById('mb-load').onclick = () => emu().elements.bottomBar.loadState[0].click();
+  document.getElementById('mb-exit').onclick = () => {
+    flushInGameSaves(); // memory card first — then leave
+    setTimeout(() => { window.location.href = params.get('returnUrl') || '/'; }, 400);
+  };
+  bar.classList.remove('hidden');
+  document.body.classList.add('has-mobile-bar');
+}
+
+function mobileHints() {
+  // Landscape gives the game the whole height and puts the buttons at the sides
+  const portrait = window.matchMedia('(orientation: portrait)');
+  try {
+    if (portrait.matches && !sessionStorage.getItem('retrowave:rotate-hint')) {
+      sessionStorage.setItem('retrowave:rotate-hint', '1');
+      showHint(t('Turn your phone sideways for a bigger picture'));
+      portrait.addEventListener('change', () => document.getElementById('hint').classList.add('hidden'), { once: true });
+      return;
+    }
+    // Safari on iPhone can't go full screen for games — a Home Screen app can
+    if (isIOS && !isStandalone && !localStorage.getItem('retrowave:a2hs-hint')) {
+      localStorage.setItem('retrowave:a2hs-hint', '1');
+      showHint(t('Tip: Share → Add to Home Screen, and RetroWave opens full screen like an app'), 9000);
+    }
+  } catch { /* private mode */ }
+}
+
 async function onGameStart() {
+  if (isMobile) {
+    setUpMobileBar();
+    mobileHints();
+  }
   // Stats: which game — but never anything about an unrecognised file of the player's
   track('play', {
     console: consoleId,

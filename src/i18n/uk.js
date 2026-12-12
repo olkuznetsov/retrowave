@@ -174,6 +174,8 @@ export default {
 
   // Player page (src/emulator/main.js, emulator.html)
   'Tap to Play': 'Торкніться, щоб грати',
+  'Turn your phone sideways for a bigger picture': 'Поверніть телефон горизонтально — картинка буде більшою',
+  'Tip: Share → Add to Home Screen, and RetroWave opens full screen like an app': 'Порада: «Поділитися» → «На початковий екран», і RetroWave відкриватиметься на весь екран, як застосунок',
   'Choose a file': 'Обрати файл',
   'Choose BIOS file': 'Обрати файл BIOS',
   'or drop it here': 'або перетягніть сюди',

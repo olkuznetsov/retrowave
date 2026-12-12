@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { getConsole, getGamesForConsole, canPlayOwnRom } from '../data/consoles';
 import GameList from '../components/GameList/GameList';
@@ -14,6 +15,14 @@ export default function ConsolePage() {
   const games = getGamesForConsole(consoleId);
   const selectedGame = (gameId && games.find(g => g.id === gameId)) || null;
   const setSelectedGame = (game) => navigate(`/console/${consoleId}/${game.id}`, { replace: true });
+
+  // Phones: the details sit below the list — bring them into view when a game is picked (or linked to)
+  const infoRef = useRef(null);
+  useEffect(() => {
+    if (!gameId || !window.matchMedia('(max-width: 768px)').matches) return;
+    const timer = setTimeout(() => infoRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+    return () => clearTimeout(timer);
+  }, [gameId]);
   const ownRom = canPlayOwnRom(consoleData);
   const exts = consoleData?.extensions.filter(e => e !== '.cue').join(' / ');
   const playOwn = () => navigate(`/play/${consoleId}/own`);
@@ -93,7 +102,7 @@ export default function ConsolePage() {
         </div>
 
         {/* Right — Game Info */}
-        <div className={`glass-panel ${styles.rightPanel}`}>
+        <div ref={infoRef} className={`glass-panel ${styles.rightPanel}`}>
           <GameInfo
             game={selectedGame}
             consoleId={consoleId}
