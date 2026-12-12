@@ -38,12 +38,19 @@ for (const [consoleId, list] of Object.entries(games)) {
   }
 }
 
+for (const key of catalog.featured || []) {
+  const [c, g] = key.split('/');
+  if (!(games[c] || []).some(x => x.id === g)) problems.push(`featured ${key}: no such game`);
+}
+
+const sizes = new Map(Object.values(games).flatMap((l) => l.filter(g => g.rom && g.size).map(g => [/^https?:/.test(g.rom) ? g.rom : `${PUBLIC_URL}/${g.rom}`, g.size])));
 const checked = await Promise.all([...urls].map(async ([url, labels]) => {
   try {
     const head = await fetch(url, { method: 'HEAD', headers: { Origin: 'https://retrowave.pages.dev' } });
     const size = Number(head.headers.get('content-length') || 0);
     if (!head.ok) return `${labels.join(', ')}: HTTP ${head.status} (${url})`;
     if (!size) return `${labels.join(', ')}: empty file (${url})`;
+    if (sizes.has(url) && sizes.get(url) !== size) return `${labels.join(', ')}: catalog says ${sizes.get(url)} bytes, file is ${size}`;
     if (head.headers.get('access-control-allow-origin') == null) return `${labels.join(', ')}: no CORS header (${url})`;
     return null;
   } catch (err) {
@@ -54,7 +61,7 @@ problems.push(...checked.filter(Boolean));
 
 const count = Object.values(games).flat().length;
 const perConsole = Object.entries(games).map(([c, l]) => `${c} ${l.length}`).join(', ');
-console.log(`${CATALOG_KEY} (updated ${catalog.updatedAt ?? '?'}): ${count} games — ${perConsole}; ${urls.size} files checked`);
+console.log(`${CATALOG_KEY} (updated ${catalog.updatedAt ?? '?'}): ${count} games — ${perConsole}; ${(catalog.featured || []).length} featured; ${urls.size} files checked`);
 if (problems.length) {
   for (const p of problems) console.error(`✗ ${p}`);
   process.exit(1);

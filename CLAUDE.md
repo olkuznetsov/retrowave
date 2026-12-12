@@ -172,10 +172,13 @@ src/emulator/main.js — it patches `EmulatorJS.prototype.startGameError` before
 npm run upload -- "Gran Turismo (USA).chd" ps1 --cover gt.jpg --year 1997 --genre Racing --description "…"
 npm run upload -- ps1 --id gran-turismo --cover new.jpg      # edit an existing game
 npm run upload -- ps1 --id gran-turismo --remove             # drop it from the catalog (files stay)
+npm run upload -- ps1 --id gran-turismo --feature            # add to "Try these" on the home page (--unfeature)
 npm run check:catalog                                        # every entry valid, every file 200 + CORS
 npm run render:og -- ps1/gran-turismo                        # its 1200x630 link-preview card (design/og-game.html)
 ```
 - id/title default to the file name without "(USA)"-style tags; the extension must fit the console.
+- Entries carry `size` (bytes, set on upload) — shown before playing (src/lib/download.js); check:catalog compares it
+  with the file. `featured` (top level, "console/id") is the home page's "Try these".
 - `CATALOG_KEY=catalog-test.json npm run …` works on a scratch catalog the site never reads.
 
 ## Plan & known issues

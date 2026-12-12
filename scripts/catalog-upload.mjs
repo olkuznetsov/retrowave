@@ -5,6 +5,7 @@
 //                     [--author "..."] [--license MIT] [--source https://…]   (homebrew: shown on the game page)
 //   npm run upload -- <console> --id <existing id> [--cover <image>] [--title ...]   (edit, no ROM upload)
 //   npm run upload -- <console> --id <id> --remove      (drop from the catalog; files stay on R2)
+//   npm run upload -- <console> --id <id> --feature     (add to "Try these" on the home page; --unfeature removes)
 //
 // The id defaults to the file name ("Gran Turismo (USA).chd" → gran-turismo), the title likewise.
 // The previous catalog is kept on R2 as catalog-history/<time>.json.
@@ -28,6 +29,8 @@ const { values: opt, positionals } = parseArgs({
     source: { type: 'string' },
     'dry-run': { type: 'boolean' },
     remove: { type: 'boolean' },
+    feature: { type: 'boolean' },
+    unfeature: { type: 'boolean' },
   },
 });
 
@@ -65,12 +68,24 @@ const list = catalog.games[consoleArg] || [];
 const existing = list.find(g => g.id === id);
 if (!romPath && !existing) fail(`No ${consoleArg}/${id} in the catalog — give a ROM file to add it`);
 
+if ((opt.feature || opt.unfeature) && !romPath && existing && !opt.cover && !opt.title) {
+  const key = `${consoleArg}/${id}`;
+  const featured = (catalog.featured || []).filter(k => k !== key);
+  if (opt.feature) featured.push(key);
+  catalog.featured = featured;
+  console.log(`${opt.feature ? 'Featured' : 'Unfeatured'} ${key} — "Try these" now: ${featured.join(', ') || '(empty)'}`);
+  if (opt['dry-run']) process.exit(0);
+  console.log(`✓ ${CATALOG_KEY} updated (previous kept as ${await putCatalog(catalog)})`);
+  process.exit(0);
+}
+
 if (opt.remove) {
   if (!existing) fail(`No ${consoleArg}/${id} in the catalog`);
   console.log(`Removing ${consoleData.shortName} / ${id} (${existing.title}) from ${CATALOG_KEY}; its files stay on R2`);
   if (opt['dry-run']) process.exit(0);
   catalog.games[consoleArg] = list.filter(g => g.id !== id);
   if (!catalog.games[consoleArg].length) delete catalog.games[consoleArg];
+  catalog.featured = (catalog.featured || []).filter(k => k !== `${consoleArg}/${id}`);
   console.log(`✓ removed (previous kept as ${await putCatalog(catalog)})`);
   process.exit(0);
 }
@@ -79,7 +94,7 @@ const entry = {
   ...(existing || {}),
   id,
   title: opt.title ?? existing?.title ?? nameFromFile,
-  ...(romPath ? { rom: `roms/${consoleArg}/${id}${romExt}` } : {}),
+  ...(romPath ? { rom: `roms/${consoleArg}/${id}${romExt}`, size: statSync(romPath).size } : {}),
   ...(opt.cover ? { cover: `covers/${consoleArg}/${id}${extname(opt.cover).toLowerCase().replace('.jpeg', '.jpg')}` } : {}),
   ...(opt.year ? { year: Number(opt.year) } : {}),
   ...(opt.genre ? { genre: opt.genre } : {}),
@@ -105,6 +120,8 @@ if (opt.cover) {
 }
 
 catalog.games[consoleArg] = existing ? list.map(g => (g.id === id ? entry : g)) : [...list, entry];
+if (opt.feature && !catalog.featured?.includes(`${consoleArg}/${id}`)) catalog.featured = [...(catalog.featured || []), `${consoleArg}/${id}`];
+if (opt.unfeature) catalog.featured = (catalog.featured || []).filter(k => k !== `${consoleArg}/${id}`);
 const backup = await putCatalog(catalog);
 console.log(`✓ ${CATALOG_KEY} updated (previous kept as ${backup})`);
 console.log('  Check it: npm run check:catalog — the site picks it up on the next page load, no deploy needed.');

@@ -179,3 +179,19 @@
   color: var(--ffx-glow);
   border-color: var(--ffx-glow);
 }
+
+/* Download size under Play Now */
+.download {
+  margin-top: calc(-1 * var(--space-xs));
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.download b {
+  color: #6fd39a;
+  font-weight: 600;
+}
+
+.downloadBig b {
+  color: #f2c37f;
+}

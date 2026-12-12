@@ -1,5 +1,6 @@
 import ConsoleCarousel from '../components/ConsoleCarousel/ConsoleCarousel';
 import MyGames from '../components/MyGames/MyGames';
+import FeaturedGames from '../components/FeaturedGames/FeaturedGames';
 
 const footer = {
   textAlign: 'center',
@@ -13,6 +14,7 @@ export default function HomePage() {
     <>
       <ConsoleCarousel />
       <MyGames limit={6} />
+      <FeaturedGames />
       <p style={footer}>
         <a href="/privacy.html" style={{ color: 'inherit' }}>Privacy</a> · No ads, no tracking cookies
       </p>

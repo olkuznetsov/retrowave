@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import FavoriteButton from '../FavoriteButton/FavoriteButton';
 import GameCover from '../GameCover/GameCover';
 import SavesList from '../SavesList/SavesList';
+import { downloadInfo } from '../../lib/download';
 import styles from './GameInfo.module.css';
 
 export default function GameInfo({ game, consoleId, consoleName }) {
@@ -23,6 +24,8 @@ export default function GameInfo({ game, consoleId, consoleName }) {
       </div>
     );
   }
+
+  const download = downloadInfo(game.size);
 
   return (
     <div className={styles.gameInfo}>
@@ -80,6 +83,12 @@ export default function GameInfo({ game, consoleId, consoleName }) {
           </svg>
           Play Now
         </button>
+
+        {download && (
+          <p className={`${styles.download} ${download.big ? styles.downloadBig : ''}`}>
+            Download: <b>{download.size}</b> · {download.note}
+          </p>
+        )}
 
         <SavesList consoleId={consoleId} gameId={game.id} />
       </div>
