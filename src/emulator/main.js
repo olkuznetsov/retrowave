@@ -5,8 +5,8 @@
 // URL: ?core&rom&name&bios&returnUrl&console&game[&state=local|<cloud save id>]
 //      ?core&console&own=1&exts&consoleName[&lib=<game id>&libTitle&libFile]   — the player's own ROM
 
-import { getAuth, onAuthStateChanged } from 'firebase/auth';
-import { app } from '../firebase';
+import { onAuthStateChanged } from 'firebase/auth';
+import { auth } from '../lib/auth';
 import {
   gzip, gunzip, sha256, getLocalSave, putLocalSave, listCloudSaves, uploadCloudSave, downloadCloudSave,
   openDb, getCardSync, getCloudCardMeta, downloadCloudCard, uploadCloudCard,
@@ -34,7 +34,6 @@ const canSave = () => Boolean(consoleId && gameId);
 
 // ---------- sign-in (shared with the site via Firebase's IndexedDB persistence) ----------
 
-const auth = getAuth(app);
 const authReady = new Promise(resolve => {
   const off = onAuthStateChanged(auth, () => { off(); resolve(); });
 });

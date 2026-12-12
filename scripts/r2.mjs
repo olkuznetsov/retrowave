@@ -32,6 +32,9 @@ export const CONTENT_TYPES = {
   '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.json': 'application/json',
 };
 
+/** Covers: browsers keep them a week (r2.dev sends no caching header of its own) */
+export const COVER_CACHE = 'public, max-age=604800';
+
 export async function putBytes(key, body, contentType = 'application/octet-stream', cacheControl) {
   await s3().send(new PutObjectCommand({ Bucket: BUCKET, Key: key, Body: body, ContentType: contentType, CacheControl: cacheControl }));
 }
@@ -40,7 +43,7 @@ const PART_SIZE = 50 * 1024 * 1024;
 const PARALLEL = 4;
 
 /** Upload a local file; big ones go multipart (50 MB parts, 4 at a time) with a progress line. */
-export async function putFile(localPath, key, contentType = 'application/octet-stream') {
+export async function putFile(localPath, key, contentType = 'application/octet-stream', cacheControl) {
   const { size } = await stat(localPath);
   const fh = await open(localPath, 'r');
   const read = async (offset, length) => {
@@ -49,7 +52,7 @@ export async function putFile(localPath, key, contentType = 'application/octet-s
     return buf;
   };
   try {
-    if (size <= PART_SIZE) return await putBytes(key, await read(0, size), contentType);
+    if (size <= PART_SIZE) return await putBytes(key, await read(0, size), contentType, cacheControl);
 
     const { UploadId } = await s3().send(new CreateMultipartUploadCommand({ Bucket: BUCKET, Key: key, ContentType: contentType }));
     const count = Math.ceil(size / PART_SIZE);

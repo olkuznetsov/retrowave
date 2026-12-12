@@ -11,6 +11,9 @@
     <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- catalog.json (fetch, CORS) and covers (img) both come from the R2 bucket — open the connection early -->
+    <link rel="preload" href="https://pub-44598954bf774754af38263b7890873b.r2.dev/catalog.json" as="fetch" crossorigin="anonymous" />
+    <link rel="preconnect" href="https://pub-44598954bf774754af38263b7890873b.r2.dev" />
     <link rel="canonical" href="https://retrowave.askuznetsov6996.workers.dev/" />
     <!-- Added to the iPhone home screen: opens full screen, without Safari's bars -->
     <meta name="apple-mobile-web-app-capable" content="yes" />

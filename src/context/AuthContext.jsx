@@ -1,19 +1,18 @@
 import { createContext, useEffect, useState } from 'react';
 import {
-  getAuth,
   onAuthStateChanged,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   signInWithPopup,
+  browserPopupRedirectResolver,
   GoogleAuthProvider,
   signOut,
   updateProfile,
 } from 'firebase/auth';
-import { app } from '../firebase';
+import { auth } from '../lib/auth';
 
 const AuthContext = createContext(null);
 
-const auth = getAuth(app);
 const googleProvider = new GoogleAuthProvider();
 
 export function AuthProvider({ children }) {
@@ -41,7 +40,7 @@ export function AuthProvider({ children }) {
   };
 
   const loginWithGoogle = async () => {
-    return signInWithPopup(auth, googleProvider);
+    return signInWithPopup(auth, googleProvider, browserPopupRedirectResolver);
   };
 
   const logout = async () => {

@@ -13,7 +13,7 @@ import { parseArgs } from 'node:util';
 import { existsSync, statSync } from 'node:fs';
 import { basename, extname } from 'node:path';
 import { CONSOLES } from '../src/data/consoles.js';
-import { CATALOG_KEY, CONTENT_TYPES, getCatalog, putCatalog, putFile } from './r2.mjs';
+import { CATALOG_KEY, CONTENT_TYPES, COVER_CACHE, getCatalog, putCatalog, putFile } from './r2.mjs';
 
 const { values: opt, positionals } = parseArgs({
   allowPositionals: true,
@@ -54,6 +54,8 @@ if (romPath) {
 if (opt.cover) {
   if (!existsSync(opt.cover)) fail(`No such cover: ${opt.cover}`);
   if (!['.jpg', '.jpeg', '.png', '.webp'].includes(extname(opt.cover).toLowerCase())) fail('Cover must be .jpg, .png or .webp');
+  // The home page shows a dozen covers on a phone — keep each one small (about 640 px wide, JPEG)
+  if (statSync(opt.cover).size > 300 * 1024) fail('Cover is over 300 KB — resize it to ~640 px wide (JPEG) first');
 }
 
 // "Gran Turismo 2 (USA) (Simulation Mode).chd" → title "Gran Turismo 2", id "gran-turismo-2"
@@ -118,7 +120,7 @@ if (romPath) {
 }
 if (opt.cover) {
   console.log(`Uploading cover → ${entry.cover}`);
-  await putFile(opt.cover, entry.cover, CONTENT_TYPES[extname(entry.cover)]);
+  await putFile(opt.cover, entry.cover, CONTENT_TYPES[extname(entry.cover)], COVER_CACHE);
 }
 
 catalog.games[consoleArg] = existing ? list.map(g => (g.id === id ? entry : g)) : [...list, entry];

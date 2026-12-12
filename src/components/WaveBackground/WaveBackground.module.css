@@ -34,6 +34,7 @@
 /* ── Wave layers ── */
 .waveLayer {
   position: absolute;
+  will-change: transform; /* its own compositor layer: the drift costs no repaint */
   bottom: 0;
   left: 0;
   width: 200%;
@@ -79,9 +80,10 @@
 
 .particle {
   position: absolute;
-  background: var(--ffx-glow);
+  /* a soft dot without filter: blur(), which forced a repaint of every particle each frame */
+  background: radial-gradient(circle, var(--ffx-glow) 0, rgba(110, 203, 245, 0.4) 45%, transparent 75%);
   border-radius: 50%;
-  filter: blur(1px);
+  will-change: transform, opacity;
   animation: particleFloat linear infinite;
 }
 
@@ -99,5 +101,16 @@
   100% {
     transform: translateY(-100vh) translateX(30px);
     opacity: 0;
+  }
+}
+
+/* People who asked their system for less motion get a still background */
+@media (prefers-reduced-motion: reduce) {
+  .waveLayer,
+  .particle {
+    animation: none;
+  }
+  .particle {
+    opacity: 0.25;
   }
 }

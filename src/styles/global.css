@@ -199,3 +199,13 @@ a:hover {
   from { opacity: 0; transform: translateY(20px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
+/* Phones: re-blurring the moving waves behind every glass panel, every frame, was the page's biggest cost
+   (Lighthouse mobile: ~6 s of main-thread rendering). A slightly denser panel looks the same without it. */
+@media (max-width: 768px) {
+  .glass-panel {
+    background: rgba(10, 22, 40, 0.88);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}

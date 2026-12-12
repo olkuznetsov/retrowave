@@ -106,7 +106,7 @@ export default function ConsoleCarousel() {
       {/* Carousel Track */}
       <div className={styles.track}>
         {/* Left Arrow */}
-        <button className={`${styles.arrow} ${styles.arrowLeft}`} onClick={goPrev}>
+        <button className={`${styles.arrow} ${styles.arrowLeft}`} onClick={goPrev} aria-label={t('Previous console')}>
           <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <polyline points="15 18 9 12 15 6" />
           </svg>
@@ -189,7 +189,7 @@ export default function ConsoleCarousel() {
         </div>
 
         {/* Right Arrow */}
-        <button className={`${styles.arrow} ${styles.arrowRight}`} onClick={goNext}>
+        <button className={`${styles.arrow} ${styles.arrowRight}`} onClick={goNext} aria-label={t('Next console')}>
           <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <polyline points="9 18 15 12 9 6" />
           </svg>
@@ -198,10 +198,13 @@ export default function ConsoleCarousel() {
 
       {/* Dot indicators */}
       <div className={styles.dots}>
-        {CONSOLES.map((_, i) => (
+        {CONSOLES.map((c, i) => (
           <button
-            key={i}
-            className={`${styles.dot} ${i === currentIndex ? styles.dotActive : ''}`}
+            key={c.id}
+            type="button"
+            aria-label={c.name}
+            aria-current={i === currentIndex ? 'true' : undefined}
+            className={`${styles.dot} ${styles.dotButton} ${i === currentIndex ? styles.dotActive : ''}`}
             onClick={() => {
               setDirection(i > currentIndex ? 1 : -1);
               setCurrentIndex(i);

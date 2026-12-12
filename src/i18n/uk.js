@@ -29,6 +29,8 @@ export default {
   'Coming soon': 'Незабаром',
   'Enter': 'Відкрити',
   'Try these': 'Спробуйте',
+  'Previous console': 'Попередня консоль',
+  'Next console': 'Наступна консоль',
   'Game of the day': 'Гра дня',
   'Surprise me': 'Мені пощастить',
   'Play': 'Грати',
