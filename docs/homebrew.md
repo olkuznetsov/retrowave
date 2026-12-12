@@ -31,3 +31,13 @@ confirmed at the source), uCity Advance and others with non-commercial (NC) term
 | GBA | The Hat Chooses the Wizard | Corwin Kuiper & Gwilym Inzani | MPL-2.0 | [code](https://github.com/agbrs/agb/tree/master/examples/the-hat-chooses-the-wizard) | `gbadev-org/games/entries/the-hat-chooses-the-wizard/the-hat-chooses-the-wizard.gba` |
 | GBA | Attack on Voxelburg | Mutant Stargoat | GPL-3.0 | [code](https://github.com/MutantStargoat/voxelburg) | `gbadev-org/games/entries/attack-on-voxelburg/voxelburg_jam.gba` |
 | GBA | MeteoRain | Dr. Ludos | MIT | [code](https://github.com/drludos/meteorain-gba) | `gbadev-org/games/entries/meteorain-gba-jam-2021/MeteoRain.gba` |
+| SNES | Gothicvania | Tom D (donth77) | MIT (code), CC0 (art by ansimuz) | [code](https://github.com/donth77/snes-homebrew/tree/main/gothicvania) | GitHub release `donth77/snes-homebrew@v1.0.0` |
+| SNES | Castle Platformer | undisbeliever | MIT (code), CC0 (art) | [code](https://github.com/undisbeliever/castle_platformer) | GitHub release `undisbeliever/castle_platformer@v1.04` |
+| SNES | Pipes | undisbeliever | MIT | [code](https://github.com/undisbeliever/pipes) | GitHub release `undisbeliever/pipes@v1.02` |
+| SNES | Super-Apocalux | DanielTheSilly | GPL-3.0 | [code](https://github.com/DanielTheSilly/Super-Apocalux) | GitHub release `DanielTheSilly/Super-Apocalux@V1.0b` |
+| MD | Battle 4Tris | Luis Montes | MIT | [code](https://github.com/monteslu/retro-homebrew-games) | GitHub release `monteslu/retro-homebrew-games@build-9` |
+
+SNES / Mega Drive (added 13.12.2026) came straight from the authors' GitHub releases — there's no curated index like
+Homebrew Hub for these. Covers are frames captured in the emulator. Left out: PinkWall (built on Pink Floyd's "The Wall"),
+TownQuest and Snake-Megadrive (no license), Mega Car Wars (MIT, but no prebuilt ROM). monteslu's set lists six games,
+but its release only contains Battle 4Tris.
