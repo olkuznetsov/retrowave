@@ -1,5 +1,5 @@
 import { useParams, useNavigate } from 'react-router-dom';
-import { getConsole, getGame } from '../data/consoles';
+import { getConsole, getGame, canPlayOwnRom } from '../data/consoles';
 import EmulatorPlayer from '../components/EmulatorPlayer/EmulatorPlayer';
 
 export default function PlayPage() {
@@ -7,7 +7,9 @@ export default function PlayPage() {
   const navigate = useNavigate();
 
   const consoleData = getConsole(consoleId);
-  const game = getGame(consoleId, gameId);
+  const game = gameId === 'own'
+    ? (canPlayOwnRom(consoleData) ? { id: 'own', title: 'Your own ROM', own: true } : null)
+    : getGame(consoleId, gameId);
 
   if (!consoleData || !game) {
     return (

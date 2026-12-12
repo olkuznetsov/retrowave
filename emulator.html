@@ -66,6 +66,46 @@
       margin-bottom: 8px;
     }
     #tap-overlay.hidden { display: none; }
+
+    /* Your own ROM: pick or drop a file (it never leaves this device) */
+    #own-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(ellipse at center, #0d2847 0%, #000 75%);
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    #own-overlay.hidden { display: none; }
+    #own-overlay .box {
+      width: min(440px, 100%);
+      padding: 32px 24px;
+      border: 2px dashed rgba(110, 203, 245, 0.4);
+      border-radius: 16px;
+      text-align: center;
+      color: rgba(255, 255, 255, 0.85);
+      transition: border-color 0.15s, background 0.15s;
+    }
+    #own-overlay.dragging .box { border-color: #6ecbf5; background: rgba(110, 203, 245, 0.08); }
+    #own-overlay h1 { font-size: 22px; font-weight: 600; margin-bottom: 6px; }
+    #own-overlay .console { color: #6ecbf5; letter-spacing: 2px; text-transform: uppercase; font-size: 13px; }
+    #own-overlay .pick {
+      display: inline-block;
+      margin: 24px 0 14px;
+      padding: 12px 28px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #1a6b3c, #2e8b57);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    #own-overlay .hint { font-size: 13px; line-height: 1.6; color: rgba(255, 255, 255, 0.55); }
+    #own-overlay .exts { font-family: ui-monospace, monospace; color: rgba(255, 255, 255, 0.7); }
+    #own-overlay .error { margin-top: 12px; font-size: 13px; color: #f2a39f; min-height: 1em; }
   </style>
 </head>
 <body>
@@ -76,6 +116,18 @@
       <svg viewBox="0 0 24 24"><polygon points="5,3 19,12 5,21"/></svg>
     </div>
     <div class="tap-text">Tap to Play</div>
+  </div>
+
+  <!-- Your own ROM (?own=1) -->
+  <div id="own-overlay" class="hidden">
+    <div class="box">
+      <div class="console" id="own-console"></div>
+      <h1>Play your own ROM</h1>
+      <label class="pick">Choose a file<input type="file" id="own-file" hidden /></label>
+      <div class="hint">or drop it here · <span class="exts" id="own-exts"></span></div>
+      <div class="hint">The file stays on this device — nothing is uploaded.<br />Your saves are kept, and synced if you're signed in.</div>
+      <div class="error" id="own-error"></div>
+    </div>
   </div>
 
   <div id="game"></div>

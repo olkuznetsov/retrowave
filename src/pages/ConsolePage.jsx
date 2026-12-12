@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
-import { getConsole, getGamesForConsole } from '../data/consoles';
+import { useParams, Link, useNavigate } from 'react-router-dom';
+import { getConsole, getGamesForConsole, canPlayOwnRom } from '../data/consoles';
 import GameList from '../components/GameList/GameList';
 import GameInfo from '../components/GameInfo/GameInfo';
 import styles from './ConsolePage.module.css';
@@ -8,9 +8,13 @@ import styles from './ConsolePage.module.css';
 export default function ConsolePage() {
   const { consoleId } = useParams();
   const [selectedGame, setSelectedGame] = useState(null);
+  const navigate = useNavigate();
 
   const consoleData = getConsole(consoleId);
   const games = getGamesForConsole(consoleId);
+  const ownRom = canPlayOwnRom(consoleData);
+  const exts = consoleData?.extensions.filter(e => e !== '.cue').join(' / ');
+  const playOwn = () => navigate(`/play/${consoleId}/own`);
 
   if (!consoleData) {
     return (
@@ -38,12 +42,38 @@ export default function ConsolePage() {
             <span>&bull;</span>
             <span>{consoleData.year}</span>
             <span>&bull;</span>
-            <span>{games.length} games</span>
+            <span>{games.length} {games.length === 1 ? 'game' : 'games'}</span>
           </div>
         </div>
+        {ownRom && games.length > 0 && (
+          <button type="button" className={`btn-ffx ${styles.ownBtn}`} onClick={playOwn}>
+            Play your own ROM
+          </button>
+        )}
       </div>
 
+      {games.length === 0 && (
+        <div className={`glass-panel ${styles.ownPanel}`}>
+          {ownRom ? (
+            <>
+              <h2>No {consoleData.shortName} games in our library yet</h2>
+              <p>Play your own: pick a {exts} file — it stays on your device, nothing is uploaded.
+                Saves work as usual and sync to the cloud when you're signed in.</p>
+              <button type="button" className={`btn-ffx ${styles.ownBtnBig}`} onClick={playOwn}>
+                Play your own ROM
+              </button>
+            </>
+          ) : (
+            <>
+              <h2>{consoleData.shortName} is coming soon</h2>
+              <p>This console can't run here yet.</p>
+            </>
+          )}
+        </div>
+      )}
+
       {/* Split Panel */}
+      {games.length > 0 && (
       <div className={styles.splitPanel}>
         {/* Left — Game List */}
         <div className={`glass-panel ${styles.leftPanel}`}>
@@ -64,6 +94,7 @@ export default function ConsolePage() {
           />
         </div>
       </div>
+      )}
     </div>
   );
 }

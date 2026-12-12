@@ -364,3 +364,9 @@
     font-size: 1.35rem;
   }
 }
+
+/* A console with no library games yet that still plays the player's own file */
+.ownBadge {
+  color: var(--ffx-glow);
+  border-color: rgba(110, 203, 245, 0.5);
+}

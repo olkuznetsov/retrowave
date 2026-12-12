@@ -20,6 +20,7 @@
 /* ── Header ── */
 .header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-lg);
   margin-bottom: var(--space-xl);
@@ -135,5 +136,50 @@
 
   .rightPanel {
     padding: var(--space-lg) var(--space-md);
+  }
+}
+
+/* ── Your own ROM ── */
+.ownBtn {
+  margin-left: auto;
+  font-size: 0.9rem;
+  padding: 10px 20px;
+  white-space: nowrap;
+}
+
+.ownPanel {
+  max-width: 640px;
+  margin: var(--space-xl) auto 0;
+  padding: var(--space-2xl) var(--space-xl);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.ownPanel h2 {
+  font-family: var(--font-heading);
+  font-size: 1.5rem;
+  color: var(--text-primary);
+}
+
+.ownPanel p {
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+.ownBtnBig {
+  margin-top: var(--space-sm);
+  font-size: 1.1rem;
+  padding: 14px 36px;
+  background: linear-gradient(135deg, #1a6b3c, #2e8b57);
+  border-color: rgba(46, 139, 87, 0.5);
+}
+
+@media (max-width: 768px) {
+  .ownBtn {
+    margin-left: 0;
+    width: 100%;
   }
 }

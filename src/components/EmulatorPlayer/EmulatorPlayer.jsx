@@ -15,20 +15,27 @@ export default function EmulatorPlayer({ game, consoleData, onExit }) {
   const emulatorUrl = useMemo(() => {
     const params = new URLSearchParams({
       core: consoleData.core,
-      rom: game.rom,
-      name: game.title,
       console: consoleData.id,
-      game: game.id,
       // Mobile exit (EmulatorJS "Exit") goes back to the game list, not to this /play redirect
       returnUrl: `${window.location.origin}/console/${consoleData.id}`,
     });
-    if (startState) params.set('state', startState);
+    if (game.own) {
+      // The player page asks for the file itself (works the same in the iframe and on mobile)
+      params.set('own', '1');
+      params.set('consoleName', consoleData.name);
+      params.set('exts', consoleData.extensions.join(','));
+    } else {
+      params.set('rom', game.rom);
+      params.set('name', game.title);
+      params.set('game', game.id);
+      if (startState) params.set('state', startState);
+    }
     if (consoleData.bios) {
       const R2_BASE = import.meta.env.VITE_R2_PUBLIC_URL || '';
       params.set('bios', `${R2_BASE}/bios/${consoleData.bios}`);
     }
     return `/emulator.html?${params.toString()}`;
-  }, [consoleData.id, consoleData.core, consoleData.bios, game.id, game.rom, game.title, startState]);
+  }, [consoleData.id, consoleData.core, consoleData.bios, consoleData.name, consoleData.extensions, game.own, game.id, game.rom, game.title, startState]);
 
   // On mobile: navigate directly to emulator.html (avoids iOS WebGL-in-iframe block)
   useEffect(() => {

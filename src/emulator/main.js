@@ -16,10 +16,13 @@ const LOADER_URL = `${R2}/emulatorjs/loader.js`;
 
 const params = new URLSearchParams(window.location.search);
 const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-const gameName = params.get('name') || 'Game';
 const consoleId = params.get('console');
-const gameId = params.get('game');
-const canSave = Boolean(consoleId && gameId);
+// "Your own ROM" (?own=1): the player picks a file here; the game id comes from its name and size
+const isOwn = params.get('own') === '1';
+let ownFile = null;
+let gameName = params.get('name') || 'Game';
+let gameId = isOwn ? null : params.get('game');
+const canSave = () => Boolean(consoleId && gameId);
 
 // ---------- sign-in (shared with the site via Firebase's IndexedDB persistence) ----------
 
@@ -60,7 +63,7 @@ function thumbnail() {
 // ---------- save / load state ----------
 
 async function saveState({ state }) {
-  if (!canSave) return say('Saving is not available here');
+  if (!canSave()) return say('Saving is not available here');
   let savedLocally = false;
   try {
     const [gz, shot] = await Promise.all([gzip(state), thumbnail()]);
@@ -82,7 +85,7 @@ async function saveState({ state }) {
 
 // Load = the newest of this device's save and the cloud's latest
 async function loadState() {
-  if (!canSave) return say('Loading is not available here');
+  if (!canSave()) return say('Loading is not available here');
   say('Loading save…', 10000);
   try {
     const local = await getLocalSave(consoleId, gameId);
@@ -124,12 +127,12 @@ async function fetchStartState(which) {
 }
 
 const startParam = params.get('state');
-const startState = startParam && canSave
+const startState = startParam && canSave()
   ? fetchStartState(startParam).catch(err => { console.error('Start save failed:', err); return null; })
   : null;
 
 async function onGameStart() {
-  if (canSave) {
+  if (canSave()) {
     emu().on('saveSaveFiles', onCardFlushed);
     emu().on('exit', () => { exited = true; }); // EmulatorJS flushes and unmounts on exit/unload
     // On failure cardReady stays false: flushes are ignored, so the stored card is never overwritten
@@ -159,12 +162,12 @@ let db = null;           // kept open so a flush during page unload can start it
 let cardRec = {};
 let cardReady = false;   // until the start-up card is in place, flushes carry the core's empty card
 let cardWork = Promise.resolve();
-const CARD_KEY = `${consoleId}/${gameId}`;
+const cardKey = () => `${consoleId}/${gameId}`;
 
 function saveCardRec() {
   return new Promise((resolve, reject) => {
     const t = db.transaction('cards', 'readwrite');
-    t.objectStore('cards').put(cardRec, CARD_KEY);
+    t.objectStore('cards').put(cardRec, cardKey());
     t.oncomplete = resolve;
     t.onerror = () => reject(t.error);
   });
@@ -279,7 +282,7 @@ function configureEmulator() {
   Object.assign(window, {
     EJS_player: '#game',
     EJS_core: core,
-    EJS_gameUrl: params.get('rom') || '',
+    EJS_gameUrl: ownFile || params.get('rom') || '',
     EJS_gameName: gameName,
     EJS_color: '#1a4a7a',
     // English UI like the site; no fetch of the browser's language file (uk.json isn't on R2)
@@ -308,11 +311,22 @@ function loadEmulatorScript() {
   document.body.appendChild(s);
 }
 
-document.getElementById('overlay-title').textContent = gameName;
 const overlay = document.getElementById('tap-overlay');
 
-if (isMobile) {
-  // Mobile: wait for a tap to unlock AudioContext, THEN load EmulatorJS
+function startEmulator() {
+  configureEmulator();
+  loadEmulatorScript();
+}
+
+// Mobile waits for a tap (unlocks iOS audio) before loading EmulatorJS; desktop starts at once
+function tapToPlay() {
+  document.getElementById('overlay-title').textContent = gameName;
+  if (!isMobile) {
+    overlay.classList.add('hidden');
+    startEmulator();
+    return;
+  }
+  overlay.classList.remove('hidden');
   overlay.addEventListener('click', () => {
     overlay.classList.add('hidden');
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -324,11 +338,56 @@ if (isMobile) {
       src.start(0);
       ctx.resume().then(() => ctx.close());
     }
-    configureEmulator();
-    loadEmulatorScript();
-  });
-} else {
-  overlay.classList.add('hidden');
-  configureEmulator();
-  loadEmulatorScript();
+    startEmulator();
+  }, { once: true });
 }
+
+// ---------- your own ROM ----------
+
+// Same file on any device → same id → its saves and memory card follow it (cloud included)
+function ownGameId(file) {
+  const base = file.name.replace(/\.[^.]+$/, '');
+  const slug = base.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'rom';
+  return `own-${slug}-${file.size.toString(36)}`;
+}
+
+function pickOwnRom() {
+  const panel = document.getElementById('own-overlay');
+  const input = document.getElementById('own-file');
+  const error = document.getElementById('own-error');
+  // .cue alone can't play (it only points at .bin tracks) — a .chd/.pbp or a .zip of both does
+  const exts = (params.get('exts') || '').split(',').filter(e => e && e !== '.cue');
+  document.getElementById('own-console').textContent = params.get('consoleName') || '';
+  document.getElementById('own-exts').textContent = exts.join('  ');
+  input.accept = exts.join(',');
+  overlay.classList.add('hidden');
+  panel.classList.remove('hidden');
+
+  const take = (file) => {
+    if (!file) return;
+    const ext = (file.name.match(/\.[^.]+$/)?.[0] || '').toLowerCase();
+    if (exts.length && !exts.includes(ext)) {
+      error.textContent = `${file.name} — this console takes ${exts.join(' ')}`;
+      return;
+    }
+    ownFile = file;
+    gameName = file.name.replace(/\.[^.]+$/, '');
+    gameId = ownGameId(file);
+    document.title = `${gameName} — RetroWave`;
+    panel.classList.add('hidden');
+    tapToPlay();
+  };
+
+  input.addEventListener('change', () => take(input.files[0]));
+  panel.addEventListener('dragover', (e) => { e.preventDefault(); panel.classList.add('dragging'); });
+  panel.addEventListener('dragleave', () => panel.classList.remove('dragging'));
+  panel.addEventListener('drop', (e) => {
+    e.preventDefault();
+    panel.classList.remove('dragging');
+    take(e.dataTransfer.files[0]);
+  });
+}
+
+if (isOwn) pickOwnRom();
+else tapToPlay();

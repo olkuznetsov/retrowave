@@ -119,6 +119,7 @@ export const CONSOLES = [
   },
   {
     id: 'psp',
+    ownRom: false, // needs threads (COOP/COEP headers) — not enabled
     name: 'PlayStation Portable',
     shortName: 'PSP',
     core: 'ppsspp',
@@ -145,6 +146,7 @@ export const CONSOLES = [
   },
   {
     id: 'segacd',
+    ownRom: false, // needs a BIOS — none on R2
     name: 'Sega CD',
     shortName: 'Sega CD',
     core: 'genesis_plus_gx',
@@ -158,6 +160,7 @@ export const CONSOLES = [
   },
   {
     id: 'saturn',
+    ownRom: false, // needs a BIOS — none on R2
     name: 'Sega Saturn',
     shortName: 'Saturn',
     core: 'yabause',
@@ -262,6 +265,7 @@ export const CONSOLES = [
   },
   {
     id: '3do',
+    ownRom: false, // needs a BIOS — none on R2
     name: '3DO Interactive',
     shortName: '3DO',
     core: 'opera',
@@ -300,6 +304,11 @@ export function getGamesForConsole(consoleId) {
 export function getGame(consoleId, gameId) {
   const games = getGamesForConsole(consoleId);
   return games.find(g => g.id === gameId) || null;
+}
+
+// "Play your own ROM" works on every console whose core runs here (see `ownRom: false` above)
+export function canPlayOwnRom(consoleData) {
+  return Boolean(consoleData) && consoleData.ownRom !== false;
 }
 
 // Helper to find a console by id

@@ -135,6 +135,12 @@ npm run deploy:rules    # Firestore rules (needs `npx firebase-tools login` once
 - Firebase Google sign-in on the mirror needs `retrowave.askuznetsov6996.workers.dev` in
   Firebase Console → Authentication → Settings → Authorized domains.
 
+## Your own ROM
+`/play/<console>/own` → `emulator.html?own=1&exts=…`: the player page shows its own file picker / drop zone
+(same in the desktop iframe and on mobile — the File never leaves the page), then plays it via `EJS_gameUrl = File`.
+Game id = `own-<slug of file name>-<size base36>`, so saves/memory cards/cloud follow the same file on any device.
+Consoles with `ownRom: false` in consoles.js (PSP, Sega CD, Saturn, 3DO) stay "coming soon".
+
 ## Adding games (no code change, no deploy)
 ```bash
 npm run upload -- "Gran Turismo (USA).chd" ps1 --cover gt.jpg --year 1997 --genre Racing --description "…"

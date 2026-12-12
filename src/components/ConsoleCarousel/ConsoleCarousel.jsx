@@ -1,26 +1,32 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { CONSOLES as ALL_CONSOLES, getGamesForConsole } from '../../data/consoles';
+import { CONSOLES as ALL_CONSOLES, getGamesForConsole, canPlayOwnRom } from '../../data/consoles';
 import { catalogFailed } from '../../data/catalog';
 import styles from './ConsoleCarousel.module.css';
 
-// Playable consoles first (the carousel opens on one); the rest are shown as "coming soon"
+// Consoles with games first (the carousel opens on one), then "play your own ROM", then coming soon
 function orderConsoles() {
-  const withCounts = ALL_CONSOLES.map(c => ({ ...c, gameCount: getGamesForConsole(c.id).length }));
-  return [...withCounts.filter(c => c.gameCount > 0), ...withCounts.filter(c => c.gameCount === 0)];
+  const all = ALL_CONSOLES.map(c => ({ ...c, gameCount: getGamesForConsole(c.id).length, ownRom: canPlayOwnRom(c) }));
+  return [
+    ...all.filter(c => c.gameCount > 0),
+    ...all.filter(c => c.gameCount === 0 && c.ownRom),
+    ...all.filter(c => c.gameCount === 0 && !c.ownRom),
+  ];
 }
 
 export default function ConsoleCarousel() {
   const CONSOLES = useMemo(() => orderConsoles(), []);
   const READY_COUNT = CONSOLES.filter(c => c.gameCount > 0).length;
+  const OWN_COUNT = CONSOLES.filter(c => c.gameCount === 0 && c.ownRom).length;
+  const SOON_COUNT = CONSOLES.length - READY_COUNT - OWN_COUNT;
   const [currentIndex, setCurrentIndex] = useState(0);
   const [direction, setDirection] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const navigate = useNavigate();
 
   const current = CONSOLES[currentIndex];
-  const isReady = current.gameCount > 0;
+  const isReady = current.gameCount > 0 || current.ownRom;
   const prevIndex = (currentIndex - 1 + CONSOLES.length) % CONSOLES.length;
   const nextIndex = (currentIndex + 1) % CONSOLES.length;
 
@@ -90,8 +96,9 @@ export default function ConsoleCarousel() {
         {catalogFailed()
           ? "Couldn't load the game list — check your connection and refresh"
           : <>
-              {READY_COUNT} {READY_COUNT === 1 ? 'system' : 'systems'} ready to play
-              {CONSOLES.length > READY_COUNT && ` · ${CONSOLES.length - READY_COUNT} coming soon`}
+              {READY_COUNT} {READY_COUNT === 1 ? 'system' : 'systems'} with games
+              {OWN_COUNT > 0 && ` · ${OWN_COUNT} more with your own ROMs`}
+              {SOON_COUNT > 0 && ` · ${SOON_COUNT} coming soon`}
             </>}
       </p>
 
@@ -148,12 +155,12 @@ export default function ConsoleCarousel() {
                   <span className={styles.manufacturer}>{current.manufacturer}</span>
                 </div>
                 <p className={styles.consoleDesc}>{current.description}</p>
-                {isReady ? (
+                {current.gameCount > 0 ? (
                   <p className={styles.gameCount}>
                     {current.gameCount} {current.gameCount === 1 ? 'game' : 'games'}
                   </p>
                 ) : (
-                  <span className={styles.soonBadge}>Coming soon</span>
+                  <span className={`${styles.soonBadge} ${current.ownRom ? styles.ownBadge : ''}`}>{current.ownRom ? 'Your own ROMs' : 'Coming soon'}</span>
                 )}
               </div>
 
