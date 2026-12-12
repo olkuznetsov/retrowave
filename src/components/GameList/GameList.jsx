@@ -68,10 +68,10 @@ export default function GameList({ games, consoleId, selectedGameId, onSelectGam
               <div className={styles.gameCardInfo}>
                 <h4 className={styles.gameTitle}>{game.title}</h4>
                 <div className={styles.gameMeta}>
-                  <span>{game.year}</span>
+                  {game.year && <span>{game.year}</span>}
                   {game.genre && (
                     <>
-                      <span className={styles.metaDot}>&bull;</span>
+                      {game.year && <span className={styles.metaDot}>&bull;</span>}
                       <span>{game.genre}</span>
                     </>
                   )}

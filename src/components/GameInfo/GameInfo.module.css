@@ -139,3 +139,14 @@
   box-shadow: 0 0 30px rgba(46, 139, 87, 0.3);
   border-color: #2e8b57;
 }
+
+/* Homebrew: author, license, link to the source (GPL games must point to it) */
+.credit {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.credit a {
+  color: var(--ffx-glow);
+}

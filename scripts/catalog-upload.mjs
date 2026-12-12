@@ -2,6 +2,7 @@
 //
 //   npm run upload -- <rom file> <console> [--cover <image>] [--id <id>] [--title "..."]
 //                     [--year 1999] [--genre Racing] [--description "..."] [--dry-run]
+//                     [--author "..."] [--license MIT] [--source https://…]   (homebrew: shown on the game page)
 //   npm run upload -- <console> --id <existing id> [--cover <image>] [--title ...]   (edit, no ROM upload)
 //   npm run upload -- <console> --id <id> --remove      (drop from the catalog; files stay on R2)
 //
@@ -22,6 +23,9 @@ const { values: opt, positionals } = parseArgs({
     year: { type: 'string' },
     genre: { type: 'string' },
     description: { type: 'string' },
+    author: { type: 'string' },
+    license: { type: 'string' },
+    source: { type: 'string' },
     'dry-run': { type: 'boolean' },
     remove: { type: 'boolean' },
   },
@@ -54,6 +58,7 @@ const slug = (s) => s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').re
 const id = opt.id || (nameFromFile && slug(nameFromFile));
 if (!id || !/^[a-z0-9-]{1,64}$/.test(id)) fail(`Bad or missing id "${id ?? ''}" — use --id with a-z, 0-9 and dashes`);
 if (opt.year && !/^\d{4}$/.test(opt.year)) fail('--year must be four digits');
+if (opt.source && !/^https:\/\//.test(opt.source)) fail('--source must be an https:// link');
 
 const catalog = (await getCatalog()) || { games: {} };
 const list = catalog.games[consoleArg] || [];
@@ -79,6 +84,9 @@ const entry = {
   ...(opt.year ? { year: Number(opt.year) } : {}),
   ...(opt.genre ? { genre: opt.genre } : {}),
   ...(opt.description ? { description: opt.description } : {}),
+  ...(opt.author ? { author: opt.author } : {}),
+  ...(opt.license ? { license: opt.license } : {}),
+  ...(opt.source ? { source: opt.source } : {}),
 };
 if (!entry.title) fail('Missing --title');
 

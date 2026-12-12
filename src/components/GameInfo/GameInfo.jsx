@@ -52,11 +52,19 @@ export default function GameInfo({ game, consoleId, consoleName }) {
 
         <div className={styles.meta}>
           <span className={styles.tag}>{consoleName}</span>
-          <span className={styles.tag}>{game.year}</span>
+          {game.year && <span className={styles.tag}>{game.year}</span>}
           {game.genre && <span className={styles.tag}>{game.genre}</span>}
         </div>
 
         <p className={styles.description}>{game.description}</p>
+
+        {(game.author || game.license) && (
+          <p className={styles.credit}>
+            {game.author && <>Homebrew by {game.author}</>}
+            {game.license && <> · {game.license}</>}
+            {game.source && <> · <a href={game.source} target="_blank" rel="noopener noreferrer">Source code</a></>}
+          </p>
+        )}
 
         {/* Play Button */}
         <button
