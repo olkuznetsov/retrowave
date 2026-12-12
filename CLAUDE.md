@@ -9,7 +9,7 @@ Mirror: https://retrowave.askuznetsov6996.workers.dev (Ukrainian ISPs block *.pa
 
 After completing any code change, **automatically `git commit` + `git push origin main`** — no need to ask each time.
 - Descriptive message, ending `Co-Authored-By: Claude <noreply@anthropic.com>`.
-- **Never commit secrets.** R2 + Firebase keys live in the gitignored `.env` (the `upload-*.mjs` scripts read R2 creds via `process.loadEnvFile()`); `.gitignore` covers `.env`, `node_modules/`, `dist/`, `.wrangler/`. Verify no key is staged before committing.
+- **Never commit secrets.** R2 + Firebase keys live in the gitignored `.env` (`scripts/r2.mjs` reads R2 creds via `process.loadEnvFile()`); `.gitignore` covers `.env`, `node_modules/`, `dist/`, `.wrangler/`. Verify no key is staged before committing.
 - Repo: `git@github.com:olkuznetsov/retrowave.git`, branch `main`.
 
 ## What this is
@@ -46,7 +46,8 @@ src/
     AuthContext.jsx    — Firebase auth state
     MusicContext.jsx   — ambient music state
   data/
-    consoles.js        — all 22 consoles + sample GAMES map (ROM URLs point to R2)
+    consoles.js        — all 22 consoles + helpers (getGame, getGamesForConsole…)
+    catalog.js         — GAMES, loaded from catalog.json on R2 before the app renders (src/main.jsx)
   hooks/
     useAuth.js
     useFavorites.js
@@ -96,8 +97,10 @@ EmulatorJS handles gamepads natively via the Gamepad API (RetroArch retropad sys
 
 ### R2 asset layout
 ```
+/catalog.json          — the game catalog the site reads (Cache-Control: no-cache)
+/catalog-history/      — a copy of every previous catalog.json, written by the upload script
 /roms/{console-id}/{game-id}.{ext}
-/covers/{console-id}/{game-id}.jpg
+/covers/{console-id}/{game-id}.{jpg|png|webp}
 /bios/{filename}
 /emulatorjs/           — EmulatorJS loader + cores
 ```
@@ -130,8 +133,18 @@ npm run deploy:mirror   # only Workers mirror (wrangler.mirror.jsonc)
 - Firebase Google sign-in on the mirror needs `retrowave.askuznetsov6996.workers.dev` in
   Firebase Console → Authentication → Settings → Authorized domains.
 
+## Adding games (no code change, no deploy)
+```bash
+npm run upload -- "Gran Turismo (USA).chd" ps1 --cover gt.jpg --year 1997 --genre Racing --description "…"
+npm run upload -- ps1 --id gran-turismo --cover new.jpg      # edit an existing game
+npm run upload -- ps1 --id gran-turismo --remove             # drop it from the catalog (files stay)
+npm run check:catalog                                        # every entry valid, every file 200 + CORS
+```
+- id/title default to the file name without "(USA)"-style tags; the extension must fit the console.
+- `CATALOG_KEY=catalog-test.json npm run …` works on a scratch catalog the site never reads.
+
 ## Plan & known issues
 See `ROADMAP.md` — the source of truth for work (audit of 12.12.2026, tasks R1–R5, journal).
-- `GAMES` in `src/data/consoles.js` lists only games whose ROM is on R2; consoles without games
-  show as "Coming soon" in the carousel.
+- Consoles without games in catalog.json show as "Coming soon" in the carousel. If catalog.json
+  can't be fetched the site still renders and the carousel says so.
 - NDS (melonds) and Saturn (yabause) cores are heavy and slow to load.

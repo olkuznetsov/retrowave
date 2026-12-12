@@ -1,4 +1,4 @@
-const R2_BASE = import.meta.env.VITE_R2_PUBLIC_URL || '';
+import { GAMES } from './catalog.js';
 
 export const CONSOLES = [
   {
@@ -288,75 +288,8 @@ export const CONSOLES = [
   },
 ];
 
-// Playable catalog — only games whose ROM is on R2 (check: curl -I every rom/cover URL)
-// ROM URLs point to Cloudflare R2
-export const GAMES = {
-  ps1: [
-    {
-      id: 'spyro-the-dragon',
-      title: 'Spyro the Dragon',
-      rom: `${R2_BASE}/roms/ps1/spyro-the-dragon.chd`,
-      cover: `${R2_BASE}/covers/ps1/spyro-the-dragon.jpg`,
-      year: 1998,
-      genre: 'Platformer',
-      description: 'Soar through colorful worlds as the young purple dragon on a quest to save his kind.',
-    },
-    {
-      id: 'gran-turismo',
-      title: 'Gran Turismo',
-      rom: `${R2_BASE}/roms/ps1/gran-turismo.chd`,
-      cover: `${R2_BASE}/covers/ps1/gran-turismo.jpg`,
-      year: 1997,
-      genre: 'Racing',
-      description: 'The racing simulator that changed everything. 140+ cars, real tracks, and physics that felt revolutionary.',
-    },
-    {
-      id: 'gran-turismo-2-arcade',
-      title: 'Gran Turismo 2 — Arcade',
-      rom: `${R2_BASE}/roms/ps1/gran-turismo-2-arcade.chd`,
-      cover: `${R2_BASE}/covers/ps1/gran-turismo-2.jpg`,
-      year: 1999,
-      genre: 'Racing',
-      description: 'Fast-paced arcade racing across GT2\'s stunning track selection. Jump in and drive.',
-    },
-    {
-      id: 'gran-turismo-2-simulation',
-      title: 'Gran Turismo 2 — Simulation',
-      rom: `${R2_BASE}/roms/ps1/gran-turismo-2-simulation.chd`,
-      cover: `${R2_BASE}/covers/ps1/gran-turismo-2.jpg`,
-      year: 1999,
-      genre: 'Racing',
-      description: '650 cars, licenses, and a full career mode. The biggest PS1 racing game ever made.',
-    },
-    {
-      id: 'nfs3-hot-pursuit',
-      title: 'Need for Speed III: Hot Pursuit',
-      rom: `${R2_BASE}/roms/ps1/nfs3-hot-pursuit.chd`,
-      cover: `${R2_BASE}/covers/ps1/nfs3-hot-pursuit.jpg`,
-      year: 1998,
-      genre: 'Racing',
-      description: 'Exotic cars, cop chases, and secret vehicles. The NFS that defined the series.',
-    },
-    {
-      id: 'nfs-high-stakes',
-      title: 'Need for Speed: High Stakes',
-      rom: `${R2_BASE}/roms/ps1/nfs-high-stakes.chd`,
-      cover: `${R2_BASE}/covers/ps1/nfs-high-stakes.jpg`,
-      year: 1999,
-      genre: 'Racing',
-      description: 'Race with consequence — lose and your car is gone. The most intense NFS on PS1.',
-    },
-    {
-      id: 'nfs-porsche-unleashed',
-      title: 'Need for Speed: Porsche Unleashed',
-      rom: `${R2_BASE}/roms/ps1/nfs-porsche-unleashed.chd`,
-      cover: `${R2_BASE}/covers/ps1/nfs-porsche-unleashed.jpg`,
-      year: 2000,
-      genre: 'Racing',
-      description: 'A love letter to Porsche — 80 cars spanning 5 decades of the legendary German marque.',
-    },
-  ],
-};
+// Games come from catalog.json on R2 (see catalog.js) — add them with `npm run upload`
+export { GAMES };
 
 // Helper to get games for a console, returns empty array if none defined yet
 export function getGamesForConsole(consoleId) {

@@ -1,7 +1,10 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import App from './App';
+import { loadCatalog } from './data/catalog';
 import './styles/global.css';
+
+// The game catalog (catalog.json on R2) and the app code load in parallel; render once both are here
+const [, { default: App }] = await Promise.all([loadCatalog(), import('./App')]);
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

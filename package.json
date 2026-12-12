@@ -11,6 +11,8 @@
     "deploy:pages": "wrangler pages deploy dist --project-name retrowave --commit-dirty=true",
     "deploy:mirror": "wrangler deploy --config wrangler.mirror.jsonc",
     "deploy:api": "wrangler deploy --config api/wrangler.jsonc",
+    "upload": "node scripts/catalog-upload.mjs",
+    "check:catalog": "node scripts/catalog-check.mjs",
     "lint": "eslint .",
     "preview": "vite preview"
   },

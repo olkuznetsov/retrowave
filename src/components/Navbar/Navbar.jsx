@@ -4,8 +4,8 @@ import { useAuth } from '../../hooks/useAuth';
 import { GAMES, CONSOLES } from '../../data/consoles';
 import styles from './Navbar.module.css';
 
-// Flatten all games across all consoles for search
-const ALL_GAMES = Object.entries(GAMES).flatMap(([consoleId, games]) => {
+// Flatten all games across all consoles for search (called at render: the catalog loads at startup)
+const allGames = () => Object.entries(GAMES).flatMap(([consoleId, games]) => {
   const consoleData = CONSOLES.find(c => c.id === consoleId);
   return games.map(g => ({ ...g, consoleId, consoleName: consoleData?.shortName || consoleId }));
 });
@@ -27,7 +27,7 @@ export default function Navbar({ onLoginClick }) {
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (q.length < 2) return [];
-    return ALL_GAMES.filter(g =>
+    return allGames().filter(g =>
       g.title.toLowerCase().includes(q) ||
       g.genre?.toLowerCase().includes(q) ||
       g.consoleName.toLowerCase().includes(q)

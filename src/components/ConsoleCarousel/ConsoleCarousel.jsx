@@ -1,18 +1,19 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CONSOLES as ALL_CONSOLES, getGamesForConsole } from '../../data/consoles';
+import { catalogFailed } from '../../data/catalog';
 import styles from './ConsoleCarousel.module.css';
 
 // Playable consoles first (the carousel opens on one); the rest are shown as "coming soon"
-const withCounts = ALL_CONSOLES.map(c => ({ ...c, gameCount: getGamesForConsole(c.id).length }));
-const CONSOLES = [
-  ...withCounts.filter(c => c.gameCount > 0),
-  ...withCounts.filter(c => c.gameCount === 0),
-];
-const READY_COUNT = CONSOLES.filter(c => c.gameCount > 0).length;
+function orderConsoles() {
+  const withCounts = ALL_CONSOLES.map(c => ({ ...c, gameCount: getGamesForConsole(c.id).length }));
+  return [...withCounts.filter(c => c.gameCount > 0), ...withCounts.filter(c => c.gameCount === 0)];
+}
 
 export default function ConsoleCarousel() {
+  const CONSOLES = useMemo(() => orderConsoles(), []);
+  const READY_COUNT = CONSOLES.filter(c => c.gameCount > 0).length;
   const [currentIndex, setCurrentIndex] = useState(0);
   const [direction, setDirection] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
@@ -30,12 +31,12 @@ export default function ConsoleCarousel() {
   const goNext = useCallback(() => {
     setDirection(1);
     setCurrentIndex((prev) => (prev + 1) % CONSOLES.length);
-  }, []);
+  }, [CONSOLES.length]);
 
   const goPrev = useCallback(() => {
     setDirection(-1);
     setCurrentIndex((prev) => (prev - 1 + CONSOLES.length) % CONSOLES.length);
-  }, []);
+  }, [CONSOLES.length]);
 
   // Auto-rotation
   useEffect(() => {
@@ -86,8 +87,12 @@ export default function ConsoleCarousel() {
         Choose Your Console
       </h1>
       <p className={styles.subtitle}>
-        {READY_COUNT} {READY_COUNT === 1 ? 'system' : 'systems'} ready to play
-        {CONSOLES.length > READY_COUNT && ` · ${CONSOLES.length - READY_COUNT} coming soon`}
+        {catalogFailed()
+          ? "Couldn't load the game list — check your connection and refresh"
+          : <>
+              {READY_COUNT} {READY_COUNT === 1 ? 'system' : 'systems'} ready to play
+              {CONSOLES.length > READY_COUNT && ` · ${CONSOLES.length - READY_COUNT} coming soon`}
+            </>}
       </p>
 
       {/* Carousel Track */}
