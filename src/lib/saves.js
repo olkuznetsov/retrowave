@@ -17,11 +17,13 @@ export const gunzip = (bytes) => pipeThrough(bytes, new DecompressionStream('gzi
 // Separate from EmulatorJS's ROM cache, which stays off (iOS Safari rejects big ROMs).
 
 const DB_NAME = 'retrowave';
-const STORES = ['states', 'cards']; // states: save-state slot per game; cards: in-game memory card per game
+// states: save-state slot per game; cards: in-game memory card per game;
+// library: the player's own games ("My games"); roms: their files, if small enough to keep (< 64 MB)
+const STORES = ['states', 'cards', 'library', 'roms'];
 
 export function openDb() {
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, 2);
+    const req = indexedDB.open(DB_NAME, 3);
     req.onupgradeneeded = () => {
       for (const name of STORES) {
         if (!req.result.objectStoreNames.contains(name)) req.result.createObjectStore(name);
@@ -57,6 +59,20 @@ export const deleteLocalSave = (consoleId, gameId) => tx('states', 'readwrite', 
 /** In-game memory card record for a game (fields: see src/emulator/main.js); written there via a kept-open db */
 export const getCardSync = (consoleId, gameId) => tx('cards', 'readonly', s => s.get(localKey(consoleId, gameId)));
 
+// ---------- "My games" on this device ----------
+
+export const MAX_KEPT_ROM = 64 * 1024 * 1024;
+/** @returns {Promise<Array<object>>} entries: { consoleId, gameId, title, tags, year, cover, coverThumb, fileName, size, recognized, lastPlayed, hasRom } */
+export const getLibrary = () => tx('library', 'readonly', s => s.getAll());
+export const getLibraryEntry = (consoleId, gameId) => tx('library', 'readonly', s => s.get(localKey(consoleId, gameId)));
+export const putLibraryEntry = (entry) => tx('library', 'readwrite', s => s.put(entry, localKey(entry.consoleId, entry.gameId)));
+export const getKeptRom = (consoleId, gameId) => tx('roms', 'readonly', s => s.get(localKey(consoleId, gameId)));
+export const putKeptRom = (consoleId, gameId, blob) => tx('roms', 'readwrite', s => s.put(blob, localKey(consoleId, gameId)));
+export async function deleteLibraryEntry(consoleId, gameId) {
+  await tx('library', 'readwrite', s => s.delete(localKey(consoleId, gameId)));
+  await tx('roms', 'readwrite', s => s.delete(localKey(consoleId, gameId)));
+}
+
 export async function sha256(bytes) {
   const digest = await crypto.subtle.digest('SHA-256', bytes);
   return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -66,7 +82,7 @@ export async function sha256(bytes) {
 
 async function api(user, path, init = {}) {
   const token = await user.getIdToken();
-  const res = await fetch(`${API}/${path.startsWith('cards/') ? '' : 'saves/'}${path}`, {
+  const res = await fetch(`${API}/${/^(cards|library)(\/|$)/.test(path) ? '' : 'saves/'}${path}`, {
     ...init,
     headers: { ...init.headers, Authorization: `Bearer ${token}` },
   });
@@ -125,4 +141,25 @@ export async function uploadCloudCard(user, consoleId, gameId, gzCard, hash) {
     headers: { 'X-Card-Hash': hash, 'Content-Type': 'application/octet-stream' },
     keepalive: gzCard.length < 60 * 1024,
   })).json();
+}
+
+// ---------- cloud "My games" (metadata only — ROMs never leave the device) ----------
+
+const CLOUD_LIBRARY_FIELDS = ['consoleId', 'gameId', 'title', 'tags', 'year', 'cover', 'fileName', 'size', 'recognized', 'lastPlayed'];
+
+export async function listCloudLibrary(user) {
+  return (await api(user, 'library', { cache: 'no-store' })).json();
+}
+
+export async function putCloudLibraryEntry(user, entry) {
+  const body = Object.fromEntries(CLOUD_LIBRARY_FIELDS.filter(k => entry[k] != null).map(k => [k, entry[k]]));
+  return (await api(user, `library/${entry.consoleId}/${entry.gameId}`, {
+    method: 'PUT',
+    body: JSON.stringify(body),
+    headers: { 'Content-Type': 'application/json' },
+  })).json();
+}
+
+export async function deleteCloudLibraryEntry(user, consoleId, gameId) {
+  await api(user, `library/${consoleId}/${gameId}`, { method: 'DELETE' });
 }

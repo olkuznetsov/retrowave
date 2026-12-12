@@ -3,6 +3,7 @@ import { useAuth } from '../hooks/useAuth';
 import { useFavorites } from '../hooks/useFavorites';
 import { getConsole, getGame } from '../data/consoles';
 import GameCover from '../components/GameCover/GameCover';
+import MyGames from '../components/MyGames/MyGames';
 import styles from './ProfilePage.module.css';
 
 export default function ProfilePage() {
@@ -16,10 +17,14 @@ export default function ProfilePage() {
     .filter(({ consoleData, game }) => consoleData && game);
 
   if (!user) {
+    // "My games" lives on this device too, so it's shown (and manageable) without an account
     return (
-      <div className={styles.notLoggedIn}>
-        <h2>Sign in to view your profile</h2>
-        <p>Create an account to save your favorite games and track your progress.</p>
+      <div className={styles.profilePage}>
+        <div className={styles.notLoggedIn}>
+          <h2>Sign in to view your profile</h2>
+          <p>Create an account to save your favorite games, keep saves in the cloud and see My games on every device.</p>
+        </div>
+        <MyGames variant="manage" />
       </div>
     );
   }
@@ -38,6 +43,8 @@ export default function ProfilePage() {
           <p className={styles.userEmail}>{user.email}</p>
         </div>
       </div>
+
+      <MyGames variant="manage" />
 
       {/* Favorites Section */}
       <section className={styles.section}>

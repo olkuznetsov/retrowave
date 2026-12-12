@@ -3,13 +3,16 @@
 // site's own origin, so it sees the same Firebase sign-in and the same IndexedDB.
 //
 // URL: ?core&rom&name&bios&returnUrl&console&game[&state=local|<cloud save id>]
+//      ?core&console&own=1&exts&consoleName[&lib=<game id>&libTitle&libFile]   — the player's own ROM
 
 import { getAuth, onAuthStateChanged } from 'firebase/auth';
 import { app } from '../firebase';
 import {
   gzip, gunzip, sha256, getLocalSave, putLocalSave, listCloudSaves, uploadCloudSave, downloadCloudSave,
   openDb, getCardSync, getCloudCardMeta, downloadCloudCard, uploadCloudCard,
+  getLibraryEntry, putLibraryEntry, getKeptRom, putKeptRom, putCloudLibraryEntry, MAX_KEPT_ROM,
 } from '../lib/saves';
+import { identify, boxArtThumb, GAMEDB_CREDIT } from '../lib/gamedb';
 
 const R2 = 'https://pub-44598954bf774754af38263b7890873b.r2.dev';
 const LOADER_URL = `${R2}/emulatorjs/loader.js`;
@@ -132,6 +135,7 @@ const startState = startParam && canSave()
   : null;
 
 async function onGameStart() {
+  if (isOwn) rememberGame().catch(err => console.error('My games:', err));
   if (canSave()) {
     emu().on('saveSaveFiles', onCardFlushed);
     emu().on('exit', () => { exited = true; }); // EmulatorJS flushes and unmounts on exit/unload
@@ -344,7 +348,7 @@ function tapToPlay() {
 
 // ---------- your own ROM ----------
 
-// Same file on any device → same id → its saves and memory card follow it (cloud included)
+// Unrecognised files: same file name + size on any device → same id, so saves still follow it
 function ownGameId(file) {
   const base = file.name.replace(/\.[^.]+$/, '');
   const slug = base.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
@@ -352,29 +356,84 @@ function ownGameId(file) {
   return `own-${slug}-${file.size.toString(36)}`;
 }
 
-function pickOwnRom() {
+let recognised = null; // { id, name, title, tags, year, cover } from the game database
+
+// Recognised → database id ("db-<crc>"), so a renamed file or another good dump finds the same saves
+async function adoptFile(file) {
+  recognised = await Promise.race([
+    identify(file, consoleId).catch(err => { console.error('Recognising failed:', err); return null; }),
+    new Promise(resolve => setTimeout(() => resolve(null), 15000)),
+  ]);
+  ownFile = file;
+  gameId = recognised?.id || ownGameId(file);
+  gameName = recognised ? recognised.title : file.name.replace(/\.[^.]+$/, '');
+  document.title = `${gameName} — RetroWave`;
+  if (window.parent !== window) window.parent.postMessage({ type: 'retrowave:title', title: gameName }, window.location.origin);
+}
+
+// "My games": metadata on this device + in the cloud; small ROMs kept here so Continue is one click
+async function rememberGame() {
+  const existing = await getLibraryEntry(consoleId, gameId);
+  const entry = {
+    ...(existing || {}),
+    consoleId,
+    gameId,
+    title: gameName,
+    tags: recognised?.tags || existing?.tags || '',
+    year: recognised?.year ?? existing?.year ?? null,
+    cover: recognised?.cover || existing?.cover || null,
+    fileName: ownFile.name,
+    size: ownFile.size,
+    recognized: Boolean(recognised) || Boolean(existing?.recognized),
+    lastPlayed: Date.now(),
+  };
+  if (ownFile.size <= MAX_KEPT_ROM && !existing?.hasRom) {
+    try {
+      await putKeptRom(consoleId, gameId, ownFile);
+      entry.hasRom = true;
+    } catch (err) {
+      console.error('Keeping the ROM on this device failed (storage full?):', err);
+    }
+  }
+  if (entry.cover && !entry.coverThumb) entry.coverThumb = await boxArtThumb(entry.cover);
+  await putLibraryEntry(entry);
+  const user = await currentUser();
+  if (user) await putCloudLibraryEntry(user, entry);
+}
+
+function pickOwnRom(hint) {
   const panel = document.getElementById('own-overlay');
   const input = document.getElementById('own-file');
   const error = document.getElementById('own-error');
+  const status = document.getElementById('own-status');
   // .cue alone can't play (it only points at .bin tracks) — a .chd/.pbp or a .zip of both does
   const exts = (params.get('exts') || '').split(',').filter(e => e && e !== '.cue');
   document.getElementById('own-console').textContent = params.get('consoleName') || '';
   document.getElementById('own-exts').textContent = exts.join('  ');
+  const credit = document.getElementById('own-credit');
+  credit.href = GAMEDB_CREDIT.url;
+  credit.textContent = `${GAMEDB_CREDIT.name} (${GAMEDB_CREDIT.license})`;
+  if (hint) {
+    document.getElementById('own-title').textContent = hint.title;
+    status.textContent = hint.text;
+  }
   input.accept = exts.join(',');
   overlay.classList.add('hidden');
   panel.classList.remove('hidden');
 
-  const take = (file) => {
-    if (!file) return;
+  let busy = false;
+  const take = async (file) => {
+    if (!file || busy) return;
     const ext = (file.name.match(/\.[^.]+$/)?.[0] || '').toLowerCase();
     if (exts.length && !exts.includes(ext)) {
       error.textContent = `${file.name} — this console takes ${exts.join(' ')}`;
       return;
     }
-    ownFile = file;
-    gameName = file.name.replace(/\.[^.]+$/, '');
-    gameId = ownGameId(file);
-    document.title = `${gameName} — RetroWave`;
+    busy = true;
+    error.textContent = '';
+    status.textContent = 'Recognising the game…';
+    await adoptFile(file);
+    status.textContent = recognised ? `${recognised.title}${recognised.year ? ` (${recognised.year})` : ''}` : '';
     panel.classList.add('hidden');
     tapToPlay();
   };
@@ -389,5 +448,27 @@ function pickOwnRom() {
   });
 }
 
-if (isOwn) pickOwnRom();
+// Continue from "My games" (?lib=<game id>): the kept ROM if this device has it, else ask for the file again
+async function continueFromLibrary(libId) {
+  const entry = await getLibraryEntry(consoleId, libId).catch(() => null);
+  const rom = entry?.hasRom ? await getKeptRom(consoleId, libId).catch(() => null) : null;
+  if (entry && rom) {
+    ownFile = new File([rom], entry.fileName || 'rom', { type: rom.type });
+    gameId = libId;
+    gameName = entry.title;
+    recognised = entry.recognized ? { id: libId, title: entry.title, tags: entry.tags, year: entry.year, cover: entry.cover } : null;
+    document.title = `${gameName} — RetroWave`;
+    tapToPlay();
+    return;
+  }
+  const title = entry?.title || params.get('libTitle') || 'your game';
+  const fileName = entry?.fileName || params.get('libFile');
+  pickOwnRom({
+    title: `Continue ${title}`,
+    text: fileName ? `Pick “${fileName}” — it isn't kept on this device` : "Pick the game's file — it isn't kept on this device",
+  });
+}
+
+if (isOwn && params.get('lib')) continueFromLibrary(params.get('lib'));
+else if (isOwn) pickOwnRom();
 else tapToPlay();

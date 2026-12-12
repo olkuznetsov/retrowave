@@ -11,6 +11,10 @@
 //   PUT    /cards/:console/:game              ← raw body (gzip), header X-Card-Hash = sha256 of the raw card
 //                                               (the replaced card is kept as memcard.prev)
 //
+//   GET    /library                           → the player's own games ("My games"), newest first
+//   PUT    /library/:console/:game            ← JSON entry (metadata only — ROM files never leave the device)
+//   DELETE /library/:console/:game
+//
 // Every request needs `Authorization: Bearer <Firebase ID token>`; objects live under <uid>/.
 
 const KEEP_PER_GAME = 5;
@@ -43,6 +47,7 @@ async function route(request, env) {
   const parts = url.pathname.split('/').filter(Boolean);
   if (parts[0] === 'health') return json({ ok: true });
   if (parts[0] === 'cards') return routeCards(request, env, parts);
+  if (parts[0] === 'library') return routeLibrary(request, env, parts);
   if (parts[0] !== 'saves' || parts.length < 3 || parts.length > 5) throw new HttpError(404, 'Not found');
 
   const [, consoleId, gameId, saveId, extra] = parts;
@@ -60,6 +65,46 @@ async function route(request, env) {
   if (saveId && extra && method === 'GET') return object(env, `${prefix}${saveId}.shot`);
   if (saveId && !extra && method === 'DELETE') {
     await env.SAVES.delete([`${prefix}${saveId}.state`, `${prefix}${saveId}.shot`]);
+    return json({ ok: true });
+  }
+  throw new HttpError(405, 'Method not allowed');
+}
+
+const LIBRARY_MAX = 500;
+const LIBRARY_FIELDS = {
+  title: 'string', tags: 'string', year: 'number', cover: 'string', fileName: 'string',
+  size: 'number', recognized: 'boolean', lastPlayed: 'number',
+};
+
+async function routeLibrary(request, env, parts) {
+  const [, consoleId, gameId, ...rest] = parts;
+  if (rest.length || (consoleId !== undefined && (!ID.test(consoleId) || !ID.test(gameId || '')))) throw new HttpError(404, 'Not found');
+  const uid = await verifyFirebaseToken(request, env);
+  const key = `${uid}/library.json`;
+  const read = async () => (await (await env.SAVES.get(key))?.json()) || [];
+  const write = (list) => env.SAVES.put(key, JSON.stringify(list), { httpMetadata: { contentType: 'application/json' } });
+  const method = request.method;
+
+  if (!consoleId && method === 'GET') return json(await read());
+  if (consoleId && method === 'PUT') {
+    const body = await request.json().catch(() => { throw new HttpError(400, 'Expected JSON'); });
+    const entry = { consoleId, gameId };
+    for (const [field, type] of Object.entries(LIBRARY_FIELDS)) {
+      const v = body[field];
+      if (v == null) continue;
+      if (typeof v !== type) throw new HttpError(400, `Bad ${field}`);
+      entry[field] = type === 'string' ? v.slice(0, field === 'cover' ? 400 : 200) : v;
+    }
+    if (!entry.title) throw new HttpError(400, 'Missing title');
+    if (entry.cover && !entry.cover.startsWith('https://')) throw new HttpError(400, 'Bad cover');
+    const list = (await read()).filter(e => !(e.consoleId === consoleId && e.gameId === gameId));
+    list.unshift(entry);
+    list.sort((a, b) => (b.lastPlayed || 0) - (a.lastPlayed || 0));
+    await write(list.slice(0, LIBRARY_MAX));
+    return json(entry);
+  }
+  if (consoleId && method === 'DELETE') {
+    await write((await read()).filter(e => !(e.consoleId === consoleId && e.gameId === gameId)));
     return json({ ok: true });
   }
   throw new HttpError(405, 'Method not allowed');

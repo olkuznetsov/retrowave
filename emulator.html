@@ -106,6 +106,9 @@
     #own-overlay .hint { font-size: 13px; line-height: 1.6; color: rgba(255, 255, 255, 0.55); }
     #own-overlay .exts { font-family: ui-monospace, monospace; color: rgba(255, 255, 255, 0.7); }
     #own-overlay .error { margin-top: 12px; font-size: 13px; color: #f2a39f; min-height: 1em; }
+    #own-overlay .status { margin-top: 8px; font-size: 14px; color: #6ecbf5; min-height: 1em; }
+    #own-overlay .credit { margin-top: 18px; font-size: 11px; color: rgba(255, 255, 255, 0.35); }
+    #own-overlay .credit a { color: inherit; }
   </style>
 </head>
 <body>
@@ -122,11 +125,13 @@
   <div id="own-overlay" class="hidden">
     <div class="box">
       <div class="console" id="own-console"></div>
-      <h1>Play your own ROM</h1>
+      <h1 id="own-title">Play your own ROM</h1>
+      <div class="status" id="own-status"></div>
       <label class="pick">Choose a file<input type="file" id="own-file" hidden /></label>
       <div class="hint">or drop it here · <span class="exts" id="own-exts"></span></div>
       <div class="hint">The file stays on this device — nothing is uploaded.<br />Your saves are kept, and synced if you're signed in.</div>
       <div class="error" id="own-error"></div>
+      <div class="credit">Games recognised with <a id="own-credit" target="_blank" rel="noopener"></a></div>
     </div>
   </div>
 

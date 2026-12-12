@@ -10,6 +10,18 @@ export default function EmulatorPlayer({ game, consoleData, onExit }) {
   const [searchParams] = useSearchParams();
   const startState = searchParams.get('state'); // a save picked on the game page
   const [gamepadCount, setGamepadCount] = useState(countPads);
+  // Own ROM: the player page tells us which game the file turned out to be
+  const [ownTitle, setOwnTitle] = useState(null);
+  const title = (game.own && (ownTitle || searchParams.get('libTitle'))) || game.title;
+
+  useEffect(() => {
+    if (!game.own) return undefined;
+    const onMessage = (e) => {
+      if (e.origin === window.location.origin && e.data?.type === 'retrowave:title') setOwnTitle(String(e.data.title).slice(0, 200));
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [game.own]);
 
   // Build emulator URL — memoize to avoid rebuilding on every render
   const emulatorUrl = useMemo(() => {
@@ -24,6 +36,10 @@ export default function EmulatorPlayer({ game, consoleData, onExit }) {
       params.set('own', '1');
       params.set('consoleName', consoleData.name);
       params.set('exts', consoleData.extensions.join(','));
+      // Continue from "My games": the player uses the kept ROM, or asks for this file again
+      for (const k of ['lib', 'libTitle', 'libFile']) {
+        if (searchParams.get(k)) params.set(k, searchParams.get(k));
+      }
     } else {
       params.set('rom', game.rom);
       params.set('name', game.title);
@@ -35,7 +51,7 @@ export default function EmulatorPlayer({ game, consoleData, onExit }) {
       params.set('bios', `${R2_BASE}/bios/${consoleData.bios}`);
     }
     return `/emulator.html?${params.toString()}`;
-  }, [consoleData.id, consoleData.core, consoleData.bios, consoleData.name, consoleData.extensions, game.own, game.id, game.rom, game.title, startState]);
+  }, [consoleData.id, consoleData.core, consoleData.bios, consoleData.name, consoleData.extensions, game.own, game.id, game.rom, game.title, startState, searchParams]);
 
   // On mobile: navigate directly to emulator.html (avoids iOS WebGL-in-iframe block)
   useEffect(() => {
@@ -91,7 +107,7 @@ export default function EmulatorPlayer({ game, consoleData, onExit }) {
       </button>
 
       <div className={styles.titleBar}>
-        <span className={styles.gameName}>{game.title}</span>
+        <span className={styles.gameName}>{title}</span>
         <span className={styles.consoleBadge}>{consoleData.shortName}</span>
       </div>
 
@@ -105,7 +121,7 @@ export default function EmulatorPlayer({ game, consoleData, onExit }) {
       <iframe
         src={emulatorUrl}
         className={styles.iframe}
-        title={`Playing ${game.title}`}
+        title={`Playing ${title}`}
         allow="gamepad; autoplay; fullscreen; screen-wake-lock"
         allowFullScreen
       />

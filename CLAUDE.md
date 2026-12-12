@@ -140,6 +140,12 @@ npm run deploy:rules    # Firestore rules (needs `npx firebase-tools login` once
 (same in the desktop iframe and on mobile — the File never leaves the page), then plays it via `EJS_gameUrl = File`.
 Game id = `own-<slug of file name>-<size base36>`, so saves/memory cards/cloud follow the same file on any device.
 Consoles with `ownRom: false` in consoles.js (PSP, Sega CD, Saturn, 3DO) stay "coming soon".
+- Recognition (`src/lib/gamedb.js`): CRC32 (zip: from its central directory; NES/Lynx/7800 also headerless), else file
+  name, against `gamedb/<console>.json.gz` on R2 (built by `npm run build:gamedb` from libretro-database, CC BY-SA 4.0 —
+  keep the credit in the picker). Recognised games get id `db-<crc>` (arcade `db-<set>`); others `own-<name>-<size>`.
+- "My games": IndexedDB `library` (+ `roms` for files < 64 MB, so Continue is one click) and `/library` on the API
+  (metadata only — ROMs never leave the device). Continue = `/play/<console>/own?lib=<id>&libTitle&libFile`.
+- Box art: libretro-thumbnails via jsDelivr, shrunk to a ~30 KB JPEG once and stored with the entry.
 
 ## Adding games (no code change, no deploy)
 ```bash
