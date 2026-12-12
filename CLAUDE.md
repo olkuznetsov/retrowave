@@ -147,6 +147,12 @@ Consoles with `ownRom: false` in consoles.js (PSP, Sega CD, Saturn, 3DO) stay "c
   (metadata only — ROMs never leave the device). Continue = `/play/<console>/own?lib=<id>&libTitle&libFile`.
 - Box art: libretro-thumbnails via jsDelivr, shrunk to a ~30 KB JPEG once and stored with the entry.
 
+## Stats (anonymous)
+`src/lib/track.js` → `POST /event` on retrowave-api → D1 `retrowave-stats` (schema: `api/migrations/`, apply with
+`npx wrangler d1 migrations apply retrowave-stats --remote --config api/wrangler.jsonc`). No cookies/IP/accounts; never
+send anything about a player's own unrecognised file. View: `/stats` (Firebase uid must be in the `ADMIN_UIDS` secret)
+or `npm run stats [-- days]`. Secrets on retrowave-api: `STATS_SALT`, `ADMIN_UIDS`. Privacy page: `public/privacy.html`.
+
 ## Adding games (no code change, no deploy)
 ```bash
 npm run upload -- "Gran Turismo (USA).chd" ps1 --cover gt.jpg --year 1997 --genre Racing --description "…"

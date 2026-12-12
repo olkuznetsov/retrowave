@@ -8,6 +8,8 @@
   "workers_dev": true,
   "preview_urls": false,
   "r2_buckets": [{ "binding": "SAVES", "bucket_name": "retrowave-saves" }],
+  // Anonymous usage stats (R8.1) — schema in migrations/, apply: npx wrangler d1 migrations apply retrowave-stats --remote --config api/wrangler.jsonc
+  "d1_databases": [{ "binding": "STATS", "database_name": "retrowave-stats", "database_id": "590e63ed-52e1-4185-bf5e-2df87bcfb13c", "migrations_dir": "migrations" }],
   "vars": {
     "FIREBASE_PROJECT_ID": "retrowave-72832",
     "ALLOWED_ORIGINS": "https://retrowave.pages.dev,https://retrowave.askuznetsov6996.workers.dev,http://localhost:5173,http://localhost:4173"

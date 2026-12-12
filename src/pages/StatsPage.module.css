@@ -1,0 +1,42 @@
+.page {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: var(--space-xl) var(--space-lg);
+  color: var(--text-secondary);
+}
+
+.page h1 { font-family: var(--font-heading); color: var(--text-primary); font-size: 1.8rem; }
+.page h2 { font-family: var(--font-heading); color: var(--text-primary); font-size: 1.05rem; margin: var(--space-lg) 0 var(--space-sm); }
+.page code { color: var(--ffx-glow); word-break: break-all; }
+.muted { color: var(--text-muted); font-size: 0.85rem; }
+
+.head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); flex-wrap: wrap; }
+.range { display: flex; gap: var(--space-xs); }
+.range button {
+  padding: 4px 12px; border-radius: var(--radius-sm); cursor: pointer;
+  background: transparent; color: var(--text-secondary); border: 1px solid var(--panel-border);
+}
+.range .active { background: rgba(110, 203, 245, 0.15); color: var(--text-primary); }
+
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-md); margin-top: var(--space-lg); }
+.tiles div { display: flex; flex-direction: column; padding: var(--space-md); border: 1px solid var(--panel-border); border-radius: var(--radius-md); background: var(--panel-bg-light); }
+.tiles b { font-family: var(--font-heading); font-size: 2rem; color: var(--text-primary); }
+.tiles span { font-size: 0.8rem; color: var(--text-muted); }
+
+.chart { display: flex; align-items: flex-end; gap: 2px; height: 160px; padding-bottom: 18px; }
+.barCol { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; min-width: 6px; position: relative; }
+.bar { width: 100%; background: linear-gradient(180deg, var(--ffx-glow), var(--ffx-mid-blue)); border-radius: 2px 2px 0 0; min-height: 1px; }
+.barCol span { position: absolute; bottom: -18px; font-size: 0.6rem; color: var(--text-muted); white-space: nowrap; }
+.barCol:not(:first-child):not(:last-child) span { display: none; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: var(--space-md); margin-top: var(--space-lg); }
+.card { padding: var(--space-md); }
+.card h2 { margin-top: 0; }
+.card table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.card th { text-align: left; color: var(--text-muted); font-weight: 500; padding: 4px 6px; }
+.card td { padding: 4px 6px; border-top: 1px solid rgba(110, 203, 245, 0.1); color: var(--text-primary); }
+.card td:last-child, .card th:last-child { text-align: right; }
+
+@media (max-width: 600px) {
+  .tiles { grid-template-columns: 1fr; }
+}

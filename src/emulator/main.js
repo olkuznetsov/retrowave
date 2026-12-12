@@ -13,6 +13,7 @@ import {
   getLibraryEntry, putLibraryEntry, getKeptRom, putKeptRom, putCloudLibraryEntry, MAX_KEPT_ROM,
 } from '../lib/saves';
 import { identify, boxArtThumb, GAMEDB_CREDIT } from '../lib/gamedb';
+import { track } from '../lib/track';
 
 const R2 = 'https://pub-44598954bf774754af38263b7890873b.r2.dev';
 const LOADER_URL = `${R2}/emulatorjs/loader.js`;
@@ -135,6 +136,13 @@ const startState = startParam && canSave()
   : null;
 
 async function onGameStart() {
+  // Stats: which game — but never anything about an unrecognised file of the player's
+  track('play', {
+    console: consoleId,
+    game: !isOwn || recognised ? gameId : null,
+    source: !isOwn ? 'catalog' : recognised ? 'recognised' : 'own',
+    ...(isOwn && recognised ? { title: recognised.title } : {}),
+  });
   if (isOwn) rememberGame().catch(err => console.error('My games:', err));
   if (canSave()) {
     emu().on('saveSaveFiles', onCardFlushed);

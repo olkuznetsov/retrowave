@@ -11,6 +11,10 @@
 //   PUT    /cards/:console/:game              ← raw body (gzip), header X-Card-Hash = sha256 of the raw card
 //                                               (the replaced card is kept as memcard.prev)
 //
+//   POST   /event                             ← { type: view|play, path?, console?, game?, source?, title?, ref? } — anonymous stats,
+//                                               no auth, no cookies; stored without IP or account (R8.1)
+//   GET    /stats?days=30                     → aggregates — admins only (Firebase uid in the ADMIN_UIDS secret)
+//
 //   GET    /library                           → the player's own games ("My games"), newest first
 //   PUT    /library/:console/:game            ← JSON entry (metadata only — ROM files never leave the device)
 //   DELETE /library/:console/:game
@@ -48,6 +52,8 @@ async function route(request, env) {
   if (parts[0] === 'health') return json({ ok: true });
   if (parts[0] === 'cards') return routeCards(request, env, parts);
   if (parts[0] === 'library') return routeLibrary(request, env, parts);
+  if (parts[0] === 'event' && parts.length === 1 && request.method === 'POST') return recordEvent(request, env);
+  if (parts[0] === 'stats' && parts.length === 1 && request.method === 'GET') return statsSummary(request, env, url);
   if (parts[0] !== 'saves' || parts.length < 3 || parts.length > 5) throw new HttpError(404, 'Not found');
 
   const [, consoleId, gameId, saveId, extra] = parts;
@@ -68,6 +74,87 @@ async function route(request, env) {
     return json({ ok: true });
   }
   throw new HttpError(405, 'Method not allowed');
+}
+
+// ---------- anonymous stats ----------
+
+const EVENT_TYPES = new Set(['view', 'play']);
+const SOURCES = new Set(['catalog', 'recognised', 'own']);
+const BOTS = /bot|crawl|spider|slurp|preview|headless|lighthouse|monitor|curl|wget|python|node-fetch/i;
+const SITE_HOSTS = /(^|\.)retrowave\.(pages\.dev|askuznetsov6996\.workers\.dev)$|^localhost$/;
+
+async function recordEvent(request, env) {
+  const ok = new Response(null, { status: 204 });
+  const origin = request.headers.get('Origin') || '';
+  const allowed = env.ALLOWED_ORIGINS.split(',').includes(origin) || /^https:\/\/[a-z0-9-]+\.retrowave\.pages\.dev$/.test(origin);
+  const ua = request.headers.get('User-Agent') || '';
+  if (!allowed || BOTS.test(ua)) return ok; // silently ignore — nothing to tell a bot
+
+  let body;
+  try {
+    const text = await request.text(); // sendBeacon posts text/plain (no CORS preflight)
+    if (text.length > 2000) return ok;
+    body = JSON.parse(text);
+  } catch {
+    return ok;
+  }
+  if (!EVENT_TYPES.has(body.type)) return ok;
+
+  const clean = (v, re, max = 64) => (typeof v === 'string' && v.length <= max && re.test(v) ? v : null);
+  const now = Date.now();
+  const day = new Date(now).toISOString().slice(0, 10);
+  const ip = request.headers.get('CF-Connecting-IP') || '';
+  const visitor = (await sha256hex(`${env.STATS_SALT || 'dev'}|${day}|${ip}|${ua}`)).slice(0, 16);
+  const device = /iPad|Tablet/i.test(ua) ? 'tablet' : /Mobi|iPhone|Android/i.test(ua) ? 'mobile' : 'desktop';
+  let ref = null;
+  try {
+    const host = body.ref ? new URL(body.ref).hostname : null;
+    if (host && !SITE_HOSTS.test(host)) ref = host.slice(0, 100);
+  } catch { /* not a URL */ }
+
+  await env.STATS.prepare(
+    'INSERT INTO events (ts, day, type, path, console, game, source, country, device, ref, visitor, title) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+  ).bind(
+    now, day, body.type,
+    clean(body.path, /^\/[\w\-./]*$/, 200),
+    clean(body.console, ID),
+    clean(body.game, ID),
+    SOURCES.has(body.source) ? body.source : null,
+    request.cf?.country || null,
+    device, ref, visitor,
+    body.source === 'recognised' && typeof body.title === 'string' ? body.title.slice(0, 120) : null,
+  ).run();
+
+  // Keep about a year
+  if (Math.random() < 0.002) await env.STATS.prepare('DELETE FROM events WHERE ts < ?').bind(now - 400 * 864e5).run();
+  return ok;
+}
+
+async function statsSummary(request, env, url) {
+  const uid = await verifyFirebaseToken(request, env);
+  const admins = (env.ADMIN_UIDS || '').split(',').map(s => s.trim()).filter(Boolean);
+  if (!admins.includes(uid)) return json({ error: 'Not an admin', uid }, 403);
+
+  const days = Math.min(Math.max(Number(url.searchParams.get('days')) || 30, 1), 400);
+  const since = new Date(Date.now() - (days - 1) * 864e5).toISOString().slice(0, 10);
+  const q = (sql) => env.STATS.prepare(sql).bind(since).all().then(r => r.results);
+  const [perDay, topGames, sources, countries, devices, refs, pages] = await Promise.all([
+    q(`SELECT day, SUM(type = 'view') AS views, COUNT(DISTINCT CASE WHEN type = 'view' THEN visitor END) AS visitors,
+              SUM(type = 'play') AS plays FROM events WHERE day >= ? GROUP BY day ORDER BY day`),
+    q(`SELECT console, game, source, MAX(title) AS title, COUNT(*) AS plays FROM events WHERE type = 'play' AND day >= ?
+       GROUP BY console, game, source ORDER BY plays DESC LIMIT 25`),
+    q(`SELECT source, COUNT(*) AS plays FROM events WHERE type = 'play' AND day >= ? GROUP BY source ORDER BY plays DESC`),
+    q(`SELECT country, COUNT(DISTINCT day || visitor) AS visitors FROM events WHERE day >= ? GROUP BY country ORDER BY visitors DESC LIMIT 15`),
+    q(`SELECT device, COUNT(DISTINCT day || visitor) AS visitors FROM events WHERE day >= ? GROUP BY device ORDER BY visitors DESC`),
+    q(`SELECT ref, COUNT(*) AS views FROM events WHERE type = 'view' AND ref IS NOT NULL AND day >= ? GROUP BY ref ORDER BY views DESC LIMIT 15`),
+    q(`SELECT path, COUNT(*) AS views FROM events WHERE type = 'view' AND day >= ? GROUP BY path ORDER BY views DESC LIMIT 15`),
+  ]);
+  return json({ days, since, perDay, topGames, sources, countries, devices, refs, pages });
+}
+
+async function sha256hex(text) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
 const LIBRARY_MAX = 500;
@@ -270,7 +357,7 @@ function corsHeaders(request, env) {
   if (!allowed) return {};
   return {
     'Access-Control-Allow-Origin': origin,
-    'Access-Control-Allow-Methods': 'GET, PUT, DELETE, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, PUT, POST, DELETE, OPTIONS',
     'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Card-Hash',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',

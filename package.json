@@ -15,6 +15,7 @@
     "upload": "node scripts/catalog-upload.mjs",
     "check:catalog": "node scripts/catalog-check.mjs",
     "build:gamedb": "node scripts/build-gamedb.mjs",
+    "stats": "node scripts/stats.mjs",
     "lint": "eslint .",
     "preview": "vite preview"
   },
