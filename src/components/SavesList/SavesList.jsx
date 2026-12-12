@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSaveStates } from '../../hooks/useSaveStates';
 import styles from './SavesList.module.css';
+import { t, lang } from '../../i18n';
 
-const when = (t) => new Date(t).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
+const when = (ms) => new Date(ms).toLocaleString(lang === 'uk' ? 'uk-UA' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' });
 
 export default function SavesList({ consoleId, gameId }) {
   const navigate = useNavigate();
@@ -13,27 +14,27 @@ export default function SavesList({ consoleId, gameId }) {
   const play = (id) => navigate(`/play/${consoleId}/${gameId}?state=${id}`);
 
   const remove = async (id) => {
-    if (!window.confirm('Delete this cloud save? This cannot be undone.')) return;
+    if (!window.confirm(t('Delete this cloud save? This cannot be undone.'))) return;
     setDeleting(id);
     try {
       await removeCloudSave(id);
     } catch (err) {
-      window.alert(`Could not delete: ${err.message}`);
+      window.alert(`${t('Could not delete:')} ${err.message}`);
     } finally {
       setDeleting(null);
     }
   };
 
   return (
-    <section className={styles.saves} aria-label="Saves">
-      <h3 className={styles.heading}>Saves</h3>
+    <section className={styles.saves} aria-label={t('Saves')}>
+      <h3 className={styles.heading}>{t('Saves')}</h3>
 
-      {loading && saves.length === 0 && <p className={styles.hint}>Looking for saves…</p>}
+      {loading && saves.length === 0 && <p className={styles.hint}>{t('Looking for saves…')}</p>}
 
       {!loading && saves.length === 0 && (
         <p className={styles.hint}>
-          No saves yet. In the game, open the menu bar and press <b>Save State</b>.
-          {!signedIn && ' Sign in to keep saves in the cloud and continue on any device.'}
+          {t('No saves yet. In the game, open the menu bar and press')} <b>{t('Save State')}</b>.
+          {!signedIn && ` ${t('Sign in to keep saves in the cloud and continue on any device.')}`}
         </p>
       )}
 
@@ -46,11 +47,11 @@ export default function SavesList({ consoleId, gameId }) {
               </div>
               <div className={styles.meta}>
                 <span className={styles.time}>{when(save.savedAt)}</span>
-                <span className={styles.where}>{save.where === 'cloud' ? 'Cloud' : 'This device only'}</span>
+                <span className={styles.where}>{save.where === 'cloud' ? t('Cloud') : t('This device only')}</span>
               </div>
               <div className={styles.actions}>
                 <button type="button" className={styles.continueBtn} onClick={() => play(save.id)}>
-                  Continue
+                  {t('Continue')}
                 </button>
                 {save.where === 'cloud' && (
                   <button
@@ -58,8 +59,8 @@ export default function SavesList({ consoleId, gameId }) {
                     className={styles.deleteBtn}
                     onClick={() => remove(save.id)}
                     disabled={deleting === save.id}
-                    title="Delete save"
-                    aria-label="Delete save"
+                    title={t('Delete save')}
+                    aria-label={t('Delete save')}
                   >
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                       <polyline points="3 6 5 6 21 6" />
@@ -73,9 +74,9 @@ export default function SavesList({ consoleId, gameId }) {
         </ul>
       )}
 
-      {signedIn && cloudError && <p className={styles.error}>Cloud saves unavailable right now.</p>}
+      {signedIn && cloudError && <p className={styles.error}>{t('Cloud saves unavailable right now.')}</p>}
       {!signedIn && saves.length > 0 && (
-        <p className={styles.hint}>Sign in to keep saves in the cloud and continue on any device.</p>
+        <p className={styles.hint}>{t('Sign in to keep saves in the cloud and continue on any device.')}</p>
       )}
     </section>
   );

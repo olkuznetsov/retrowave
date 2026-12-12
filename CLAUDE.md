@@ -115,6 +115,20 @@ VITE_FIREBASE_APP_ID=
 VITE_R2_PUBLIC_URL=https://pub-44598954bf774754af38263b7890873b.r2.dev
 ```
 
+## Languages (EN / УКР)
+`src/i18n.js`: `t('English text', vars)`, `count(n, 'game')` (Ukrainian plurals), `describe(game)` (catalog
+`descriptionUk`). Ukrainian strings: `src/i18n/uk.js`, keyed by the English text — `npm test` fails on any t('…')
+without one, and check:catalog on any genre without one. Never name a variable `t` (ESLint forbids it). Language =
+navbar switch (localStorage `retrowave:lang`, reloads) or the browser's. The player page uses the same module
+(`data-i18n` in emulator.html) and loads EmulatorJS's `uk-UA.json` — our partial translation, `design/emulatorjs/`,
+uploaded to R2 `emulatorjs/localization/`. Privacy: `privacy.html` + `privacy-uk.html`. Link previews stay English.
+New game: `npm run upload -- … --description-uk "…"`.
+
+## Search engines
+`public/robots.txt` (player/profile/stats not indexed) and `/sitemap.xml` (edge/sitemap.js from the catalog, served by
+`functions/sitemap.xml.js` and the mirror worker). Canonical address = the workers.dev mirror (pages.dev doesn't resolve
+in Ukraine): index.html has it for "/", edge/og.js rewrites it per console/game page.
+
 ## Checks
 - `npm test` — unit tests (node:test, `tests/*.test.mjs`): game recognition, BIOS zip, save gzip, download sizes, link previews.
 - GitHub Actions: `.github/workflows/ci.yml` (lint + tests + build on every push/PR), `health.yml` (daily 06:17 UTC and

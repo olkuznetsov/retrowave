@@ -26,6 +26,8 @@ export default defineConfig([
     rules: {
       // `motion` is used only as <motion.div> — core no-unused-vars can't see JSX member use
       'no-unused-vars': ['error', { varsIgnorePattern: '^([A-Z_]|motion$)' }],
+      // t() is the translator (src/i18n.js) — a local `t` would silently break every string after it
+      'no-restricted-syntax': ['error', { selector: "VariableDeclarator[id.name='t'], ArrowFunctionExpression > Identifier.params[name='t']", message: 'Do not name a variable `t` — it shadows the translator t() from src/i18n.js' }],
     },
   },
   {

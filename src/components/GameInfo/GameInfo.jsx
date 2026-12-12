@@ -5,6 +5,7 @@ import GameCover from '../GameCover/GameCover';
 import SavesList from '../SavesList/SavesList';
 import { downloadInfo } from '../../lib/download';
 import styles from './GameInfo.module.css';
+import { t, describe } from '../../i18n';
 
 export default function GameInfo({ game, consoleId, consoleName }) {
   const navigate = useNavigate();
@@ -19,7 +20,7 @@ export default function GameInfo({ game, consoleId, consoleName }) {
               <circle cx="16" cy="12" r="2" />
             </svg>
           </div>
-          <p>Select a game to see details</p>
+          <p>{t('Select a game to see details')}</p>
         </div>
       </div>
     );
@@ -60,16 +61,16 @@ export default function GameInfo({ game, consoleId, consoleName }) {
         <div className={styles.meta}>
           <span className={styles.tag}>{consoleName}</span>
           {game.year && <span className={styles.tag}>{game.year}</span>}
-          {game.genre && <span className={styles.tag}>{game.genre}</span>}
+          {game.genre && <span className={styles.tag}>{t(game.genre)}</span>}
         </div>
 
-        <p className={styles.description}>{game.description}</p>
+        <p className={styles.description}>{describe(game)}</p>
 
         {(game.author || game.license) && (
           <p className={styles.credit}>
-            {game.author && <>Homebrew by {game.author}</>}
+            {game.author && <>{t('Homebrew by {author}', { author: game.author })}</>}
             {game.license && <> · {game.license}</>}
-            {game.source && <> · <a href={game.source} target="_blank" rel="noopener noreferrer">Source code</a></>}
+            {game.source && <> · <a href={game.source} target="_blank" rel="noopener noreferrer">{t('Source code')}</a></>}
           </p>
         )}
 
@@ -81,12 +82,12 @@ export default function GameInfo({ game, consoleId, consoleName }) {
           <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
             <polygon points="5 3 19 12 5 21 5 3" />
           </svg>
-          Play Now
+          {t('Play Now')}
         </button>
 
         {download && (
           <p className={`${styles.download} ${download.big ? styles.downloadBig : ''}`}>
-            Download: <b>{download.size}</b> · {download.note}
+            {t('Download:')} <b>{download.size}</b> · {download.note}
           </p>
         )}
 
@@ -103,7 +104,7 @@ function ShareButton({ game, consoleId, consoleName }) {
     const url = `${window.location.origin}/console/${consoleId}/${game.id}`;
     if (navigator.share) {
       try {
-        await navigator.share({ title: `${game.title} — RetroWave`, text: `${game.title} (${consoleName}) — play it in your browser`, url });
+        await navigator.share({ title: `${game.title} — RetroWave`, text: t('{title} ({console}) — play it in your browser', { title: game.title, console: consoleName }), url });
         return;
       } catch (err) {
         if (err?.name === 'AbortError') return;
@@ -114,12 +115,12 @@ function ShareButton({ game, consoleId, consoleName }) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      window.prompt('Copy this link:', url);
+      window.prompt(t('Copy this link:'), url);
     }
   };
   return (
-    <button type="button" className={styles.shareBtn} onClick={share} title="Share this game" aria-label="Share this game">
-      {copied ? 'Link copied' : (
+    <button type="button" className={styles.shareBtn} onClick={share} title={t('Share this game')} aria-label={t('Share this game')}>
+      {copied ? t('Link copied') : (
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />
           <line x1="8.6" y1="13.5" x2="15.4" y2="17.5" /><line x1="15.4" y1="6.5" x2="8.6" y2="10.5" />

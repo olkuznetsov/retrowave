@@ -3,6 +3,7 @@ import { getConsole, getGamesForConsole, canPlayOwnRom } from '../data/consoles'
 import GameList from '../components/GameList/GameList';
 import GameInfo from '../components/GameInfo/GameInfo';
 import styles from './ConsolePage.module.css';
+import { t, count } from '../i18n';
 
 export default function ConsolePage() {
   // The selected game lives in the URL (/console/ps1/gran-turismo), so it can be shared with a proper preview
@@ -20,8 +21,8 @@ export default function ConsolePage() {
   if (!consoleData) {
     return (
       <div className={styles.notFound}>
-        <h2>Console not found</h2>
-        <Link to="/" className="btn-ffx">Back to Consoles</Link>
+        <h2>{t('Console not found')}</h2>
+        <Link to="/" className="btn-ffx">{t('Back to Consoles')}</Link>
       </div>
     );
   }
@@ -34,7 +35,7 @@ export default function ConsolePage() {
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <polyline points="15 18 9 12 15 6" />
           </svg>
-          Back
+          {t('Back')}
         </Link>
         <div className={styles.headerInfo}>
           <h1 className={styles.consoleTitle}>{consoleData.name}</h1>
@@ -43,12 +44,12 @@ export default function ConsolePage() {
             <span>&bull;</span>
             <span>{consoleData.year}</span>
             <span>&bull;</span>
-            <span>{games.length} {games.length === 1 ? 'game' : 'games'}</span>
+            <span>{count(games.length, 'game')}</span>
           </div>
         </div>
         {ownRom && games.length > 0 && (
           <button type="button" className={`btn-ffx ${styles.ownBtn}`} onClick={playOwn}>
-            Play your own ROM
+            {t('Play your own ROM')}
           </button>
         )}
       </div>
@@ -57,25 +58,22 @@ export default function ConsolePage() {
         <div className={`glass-panel ${styles.ownPanel}`}>
           {ownRom ? (
             <>
-              <h2>No {consoleData.shortName} games in our library yet</h2>
-              <p>Play your own: pick a {exts} file — it stays on your device, nothing is uploaded.
-                Saves work as usual and sync to the cloud when you're signed in.</p>
+              <h2>{t('No {console} games in our library yet', { console: consoleData.shortName })}</h2>
+              <p>{t("Play your own: pick a {exts} file — it stays on your device, nothing is uploaded. Saves work as usual and sync to the cloud when you're signed in.", { exts })}</p>
               {consoleData.threads && (
-                <p>{consoleData.shortName} runs in Chrome, Edge or Firefox on a computer or Android — not in Safari or on
-                  iPhone/iPad yet. It's demanding: a recent computer helps.</p>
+                <p>{t("{console} runs in Chrome, Edge or Firefox on a computer or Android — not in Safari or on iPhone/iPad yet. It's demanding: a recent computer helps.", { console: consoleData.shortName })}</p>
               )}
               {consoleData.ownBios && (
-                <p>{consoleData.shortName} also needs its BIOS ({consoleData.ownBios.files[0]}) — you pick your own
-                  dump once, and it's kept on this device only.</p>
+                <p>{t("{console} also needs its BIOS ({file}) — you pick your own dump once, and it's kept on this device only.", { console: consoleData.shortName, file: consoleData.ownBios.files[0] })}</p>
               )}
               <button type="button" className={`btn-ffx ${styles.ownBtnBig}`} onClick={playOwn}>
-                Play your own ROM
+                {t('Play your own ROM')}
               </button>
             </>
           ) : (
             <>
-              <h2>{consoleData.shortName} is coming soon</h2>
-              <p>This console can't run here yet.</p>
+              <h2>{t('{console} is coming soon', { console: consoleData.shortName })}</h2>
+              <p>{t("This console can't run here yet.")}</p>
             </>
           )}
         </div>

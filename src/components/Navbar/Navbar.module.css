@@ -424,3 +424,35 @@
     display: none;
   }
 }
+
+/* Language switch EN / УКР */
+.lang {
+  display: flex;
+  margin-left: var(--space-sm);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.lang button {
+  padding: 4px 8px;
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-family: var(--font-heading);
+  font-size: 0.75rem;
+  letter-spacing: 1px;
+  cursor: pointer;
+}
+
+.lang button:hover { color: var(--text-primary); }
+
+.lang .langActive {
+  background: rgba(110, 203, 245, 0.18);
+  color: var(--text-primary);
+}
+
+.langMobile {
+  align-self: flex-start;
+  margin: var(--space-sm) 0 0;
+}

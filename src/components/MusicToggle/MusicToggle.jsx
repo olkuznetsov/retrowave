@@ -1,5 +1,6 @@
 import { useMusic } from '../../hooks/useMusic';
 import styles from './MusicToggle.module.css';
+import { t } from '../../i18n';
 
 export default function MusicToggle() {
   const { isPlaying, volume, toggleMusic, changeVolume } = useMusic();
@@ -9,7 +10,7 @@ export default function MusicToggle() {
       <button
         className={`${styles.toggleBtn} ${isPlaying ? styles.playing : ''}`}
         onClick={toggleMusic}
-        title={isPlaying ? 'Mute ambient music' : 'Play ambient music'}
+        title={isPlaying ? t('Mute ambient music') : t('Play ambient music')}
       >
         {isPlaying ? (
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -34,7 +35,7 @@ export default function MusicToggle() {
           value={volume}
           onChange={(e) => changeVolume(parseFloat(e.target.value))}
           className={styles.volumeSlider}
-          title="Volume"
+          title={t('Volume')}
         />
       )}
     </div>

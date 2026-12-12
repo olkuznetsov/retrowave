@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import FavoriteButton from '../FavoriteButton/FavoriteButton';
 import GameCover from '../GameCover/GameCover';
 import styles from './GameList.module.css';
+import { t, count } from '../../i18n';
 
 export default function GameList({ games, consoleId, selectedGameId, onSelectGame }) {
   const [search, setSearch] = useState('');
@@ -27,7 +28,7 @@ export default function GameList({ games, consoleId, selectedGameId, onSelectGam
         <input
           type="text"
           className={`input-ffx ${styles.searchInput}`}
-          placeholder="Search games..."
+          placeholder={t('Search games…')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -35,16 +36,16 @@ export default function GameList({ games, consoleId, selectedGameId, onSelectGam
 
       {/* Game count */}
       <p className={styles.count}>
-        {filteredGames.length} game{filteredGames.length !== 1 ? 's' : ''}
-        {search && ` matching "${search}"`}
+        {count(filteredGames.length, 'game')}
+        {search && ` ${t('matching “{q}”', { q: search })}`}
       </p>
 
       {/* Game cards */}
       <div className={styles.list}>
         {filteredGames.length === 0 ? (
           <div className={styles.empty}>
-            <p>No games found</p>
-            {search && <p className={styles.emptyHint}>Try a different search term</p>}
+            <p>{t('No games found')}</p>
+            {search && <p className={styles.emptyHint}>{t('Try a different search term')}</p>}
           </div>
         ) : (
           filteredGames.map((game) => (
@@ -72,7 +73,7 @@ export default function GameList({ games, consoleId, selectedGameId, onSelectGam
                   {game.genre && (
                     <>
                       {game.year && <span className={styles.metaDot}>&bull;</span>}
-                      <span>{game.genre}</span>
+                      <span>{t(game.genre)}</span>
                     </>
                   )}
                 </div>

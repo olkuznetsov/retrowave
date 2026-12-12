@@ -3,6 +3,7 @@ import { useState, useRef, useEffect, useMemo } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import { GAMES, CONSOLES } from '../../data/consoles';
 import styles from './Navbar.module.css';
+import { t, lang, setLang } from '../../i18n';
 
 // Flatten all games across all consoles for search (called at render: the catalog loads at startup)
 const allGames = () => Object.entries(GAMES).flatMap(([consoleId, games]) => {
@@ -84,7 +85,7 @@ export default function Navbar({ onLoginClick }) {
             <input
               className={styles.searchInput}
               type="text"
-              placeholder="Search games…"
+              placeholder={t('Search games…')}
               value={query}
               onChange={e => { setQuery(e.target.value); setOpen(true); }}
               onFocus={() => query.length >= 2 && setOpen(true)}
@@ -125,16 +126,17 @@ export default function Navbar({ onLoginClick }) {
             to="/"
             className={`${styles.navLink} ${location.pathname === '/' ? styles.active : ''}`}
           >
-            Consoles
+            {t('Consoles')}
           </Link>
           {user && (
             <Link
               to="/profile"
               className={`${styles.navLink} ${location.pathname === '/profile' ? styles.active : ''}`}
             >
-              My Games
+              {t('My Games')}
             </Link>
           )}
+          <LangSwitch />
         </div>
 
         {/* Auth Section */}
@@ -145,12 +147,12 @@ export default function Navbar({ onLoginClick }) {
                 {user.displayName || user.email?.split('@')[0]}
               </span>
               <button onClick={logout} className={styles.logoutBtn}>
-                Logout
+                {t('Logout')}
               </button>
             </div>
           ) : (
             <button onClick={onLoginClick} className={styles.loginBtn}>
-              Sign In
+              {t('Sign In')}
             </button>
           )}
         </div>
@@ -159,7 +161,7 @@ export default function Navbar({ onLoginClick }) {
         <button
           className={styles.menuBtn}
           onClick={() => setMenuOpen(o => !o)}
-          aria-label="Menu"
+          aria-label={t('Menu')}
           aria-expanded={menuOpen}
         >
           {menuOpen ? (
@@ -181,16 +183,17 @@ export default function Navbar({ onLoginClick }) {
             to="/"
             className={`${styles.mobileLink} ${location.pathname === '/' ? styles.active : ''}`}
           >
-            Consoles
+            {t('Consoles')}
           </Link>
           {user && (
             <Link
               to="/profile"
               className={`${styles.mobileLink} ${location.pathname === '/profile' ? styles.active : ''}`}
             >
-              My Games
+              {t('My Games')}
             </Link>
           )}
+          <LangSwitch mobile />
           <div className={styles.mobileAuth}>
             {user ? (
               <>
@@ -198,17 +201,36 @@ export default function Navbar({ onLoginClick }) {
                   {user.displayName || user.email?.split('@')[0]}
                 </span>
                 <button onClick={() => { logout(); setMenuOpen(false); }} className={styles.logoutBtn}>
-                  Logout
+                  {t('Logout')}
                 </button>
               </>
             ) : (
               <button onClick={() => { onLoginClick(); setMenuOpen(false); }} className={styles.loginBtn}>
-                Sign In
+                {t('Sign In')}
               </button>
             )}
           </div>
         </div>
       )}
     </nav>
+  );
+}
+
+// EN / УКР — reloads the page in the other language (the choice is remembered)
+function LangSwitch({ mobile = false }) {
+  return (
+    <div className={`${styles.lang} ${mobile ? styles.langMobile : ''}`} role="group" aria-label="Language / Мова">
+      {[['en', 'EN'], ['uk', 'УКР']].map(([code, label]) => (
+        <button
+          key={code}
+          type="button"
+          className={code === lang ? styles.langActive : ''}
+          aria-pressed={code === lang}
+          onClick={() => { if (code !== lang) setLang(code); }}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
   );
 }

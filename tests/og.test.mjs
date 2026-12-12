@@ -40,3 +40,17 @@ test('other paths and unknown consoles are left alone', async () => {
   assert.equal(await at('/profile'), null);
   assert.equal(await at('/console/dreamcast'), null);
 });
+
+test('canonical address is the workers.dev mirror; the player maps to the game page', async () => {
+  assert.equal((await at('/play/ps1/gran-turismo')).canonical, 'https://retrowave.askuznetsov6996.workers.dev/console/ps1/gran-turismo');
+  assert.equal((await at('/console/gb/')).canonical, 'https://retrowave.askuznetsov6996.workers.dev/console/gb');
+});
+
+test('sitemap lists home, every console and every catalog game', async () => {
+  const { sitemap } = await import('../edge/sitemap.js');
+  const xml = await (await sitemap()).text();
+  assert.match(xml, /<loc>https:\/\/retrowave\.askuznetsov6996\.workers\.dev\/<\/loc>/);
+  assert.match(xml, /\/console\/psp<\/loc>/);
+  assert.match(xml, /\/console\/ps1\/gran-turismo<\/loc>/);
+  assert.match(xml, /\/console\/gb\/libbet<\/loc>/);
+});

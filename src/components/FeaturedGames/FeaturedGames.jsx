@@ -4,6 +4,7 @@ import { getConsole, getGame } from '../../data/consoles';
 import { formatSize } from '../../lib/download';
 import GameCover from '../GameCover/GameCover';
 import styles from './FeaturedGames.module.css';
+import { t } from '../../i18n';
 
 // "Try these" — a hand-picked mix (catalog.json `featured`), so a first visit is one click from playing
 export default function FeaturedGames() {
@@ -14,8 +15,8 @@ export default function FeaturedGames() {
   if (!picks.length) return null;
 
   return (
-    <section className={styles.featured} aria-label="Try these">
-      <h2 className={styles.heading}>Try these</h2>
+    <section className={styles.featured} aria-label={t('Try these')}>
+      <h2 className={styles.heading}>{t('Try these')}</h2>
       <div className={styles.grid}>
         {picks.map(({ consoleData, game }) => (
           <article
@@ -39,14 +40,14 @@ export default function FeaturedGames() {
             <div className={styles.body}>
               <h3 className={styles.title}>{game.title}</h3>
               <span className={styles.meta}>
-                {consoleData.shortName}{game.year ? ` · ${game.year}` : ''}{game.genre ? ` · ${game.genre}` : ''}
+                {consoleData.shortName}{game.year ? ` · ${game.year}` : ''}{game.genre ? ` · ${t(game.genre)}` : ''}
               </span>
               <button
                 type="button"
                 className={styles.play}
                 onClick={(e) => { e.stopPropagation(); navigate(`/play/${consoleData.id}/${game.id}`); }}
               >
-                ▶ Play
+                ▶ {t('Play')}
               </button>
             </div>
           </article>

@@ -1,6 +1,7 @@
 import { useAuth } from '../../hooks/useAuth';
 import { useFavorites } from '../../hooks/useFavorites';
 import styles from './FavoriteButton.module.css';
+import { t } from '../../i18n';
 
 export default function FavoriteButton({ consoleId, gameId, size = 24 }) {
   const { user } = useAuth();
@@ -17,7 +18,7 @@ export default function FavoriteButton({ consoleId, gameId, size = 24 }) {
         e.stopPropagation();
         toggleFavorite(consoleId, gameId);
       }}
-      title={favorited ? 'Remove from favorites' : 'Add to favorites'}
+      title={favorited ? t('Remove from favorites') : t('Add to favorites')}
     >
       <svg
         width={size}

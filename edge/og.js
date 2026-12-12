@@ -3,11 +3,13 @@
 // Used by the Pages Functions (functions/console, functions/play) and the workers.dev mirror (edge/mirror-worker.js).
 import { getConsole } from '../src/data/consoles.js';
 
+const CANONICAL = 'https://retrowave.askuznetsov6996.workers.dev'; // see edge/sitemap.js
+
 const R2 = 'https://pub-44598954bf774754af38263b7890873b.r2.dev';
 const ROUTE = /^\/(console|play)\/([a-z0-9-]+)(?:\/([a-z0-9-]+))?\/?$/;
 
 let cached = { at: 0, catalog: null };
-async function catalog() {
+export async function loadCatalog() {
   if (cached.catalog && Date.now() - cached.at < 60_000) return cached.catalog;
   try {
     const res = await fetch(`${R2}/catalog.json`, { cf: { cacheTtl: 60 } });
@@ -24,9 +26,11 @@ export async function metaFor(url) {
   const [, , consoleId, gameId] = m;
   const consoleData = getConsole(consoleId);
   if (!consoleData) return null;
-  const games = (await catalog())?.games?.[consoleId] || [];
+  const games = (await loadCatalog())?.games?.[consoleId] || [];
   const game = gameId ? games.find(g => g.id === gameId) : null;
   const pageUrl = `${url.origin}${url.pathname}`;
+  // Search engines: one address per page (the player itself is not indexed — robots.txt)
+  const canonical = `${CANONICAL}${url.pathname.replace(/^\/play\//, '/console/').replace(/\/$/, '')}`;
 
   if (game) {
     const facts = [consoleData.name, game.year, game.genre].filter(Boolean).join(' · ');
@@ -38,6 +42,7 @@ export async function metaFor(url) {
       imageWide: Boolean(game.og),
       imageAlt: `${game.title} — ${consoleData.name}`,
       url: pageUrl,
+      canonical,
     };
   }
   const count = games.length;
@@ -49,6 +54,7 @@ export async function metaFor(url) {
       : `Play your own ${consoleData.shortName} games in your browser — nothing to install. ${consoleData.description}`,
     image: null, // the site-wide card
     url: pageUrl,
+    canonical,
   };
 }
 
@@ -65,6 +71,7 @@ export async function withLinkPreview(request, indexHtml) {
     .on('meta[name="description"]', setContent(meta.description))
     .on('meta[property="og:title"]', setContent(meta.ogTitle))
     .on('meta[property="og:description"]', setContent(meta.description))
+    .on('link[rel="canonical"]', { element(el) { el.setAttribute('href', meta.canonical); } })
     .on('head', { element(el) { el.append(`<meta property="og:url" content="${meta.url.replace(/"/g, '&quot;')}" />`, { html: true }); } });
   if (meta.image) {
     rewriter = rewriter

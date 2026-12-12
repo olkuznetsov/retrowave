@@ -38,11 +38,11 @@ async function tx(store, mode, fn) {
   const db = await openDb();
   try {
     return await new Promise((resolve, reject) => {
-      const t = db.transaction(store, mode);
-      const req = fn(t.objectStore(store));
-      t.oncomplete = () => resolve(req?.result);
-      t.onerror = () => reject(t.error);
-      t.onabort = () => reject(t.error);
+      const txn = db.transaction(store, mode);
+      const req = fn(txn.objectStore(store));
+      txn.oncomplete = () => resolve(req?.result);
+      txn.onerror = () => reject(txn.error);
+      txn.onabort = () => reject(txn.error);
     });
   } finally {
     db.close();

@@ -4,6 +4,7 @@
 //   npm run check:catalog
 import { CONSOLES } from '../src/data/consoles.js';
 import { CATALOG_KEY, PUBLIC_URL } from './r2.mjs';
+import UK from '../src/i18n/uk.js';
 
 const problems = [];
 const res = await fetch(`${PUBLIC_URL}/${CATALOG_KEY}`, { cache: 'no-store', headers: { Origin: 'https://retrowave.pages.dev' } });
@@ -26,6 +27,7 @@ for (const [consoleId, list] of Object.entries(games)) {
     if (ids.has(g.id)) problems.push(`${label}: duplicate id`);
     ids.add(g.id);
     if (!g.title) problems.push(`${label}: no title`);
+    if (g.genre && !(g.genre in UK)) problems.push(`${label}: genre "${g.genre}" has no Ukrainian translation in src/i18n/uk.js`);
     if (!g.rom) problems.push(`${label}: no rom`);
     else if (consoleData && !consoleData.extensions.some(ext => g.rom.toLowerCase().endsWith(ext))) {
       problems.push(`${label}: ${g.rom} is not a ${consoleData.extensions.join('/')} file`);

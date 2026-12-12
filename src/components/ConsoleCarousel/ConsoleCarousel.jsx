@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { CONSOLES as ALL_CONSOLES, getGamesForConsole, canPlayOwnRom } from '../../data/consoles';
 import { catalogFailed } from '../../data/catalog';
 import styles from './ConsoleCarousel.module.css';
+import { t, count } from '../../i18n';
 
 // Consoles with games first (the carousel opens on one), then "play your own ROM", then coming soon
 function orderConsoles() {
@@ -90,15 +91,15 @@ export default function ConsoleCarousel() {
     >
       {/* Title */}
       <h1 className={styles.mainTitle}>
-        Choose Your Console
+        {t('Choose Your Console')}
       </h1>
       <p className={styles.subtitle}>
         {catalogFailed()
-          ? "Couldn't load the game list — check your connection and refresh"
+          ? t("Couldn't load the game list — check your connection and refresh")
           : <>
-              {READY_COUNT} {READY_COUNT === 1 ? 'system' : 'systems'} with games
-              {OWN_COUNT > 0 && ` · ${OWN_COUNT} more with your own ROMs`}
-              {SOON_COUNT > 0 && ` · ${SOON_COUNT} coming soon`}
+              {t('{systems} with games', { systems: count(READY_COUNT, 'system') })}
+              {OWN_COUNT > 0 && ` · ${t('{n} more with your own ROMs', { n: OWN_COUNT })}`}
+              {SOON_COUNT > 0 && ` · ${t('{n} coming soon', { n: SOON_COUNT })}`}
             </>}
       </p>
 
@@ -154,13 +155,13 @@ export default function ConsoleCarousel() {
                   <span className={styles.dot}>&bull;</span>
                   <span className={styles.manufacturer}>{current.manufacturer}</span>
                 </div>
-                <p className={styles.consoleDesc}>{current.description}</p>
+                <p className={styles.consoleDesc}>{t(current.description)}</p>
                 {current.gameCount > 0 ? (
                   <p className={styles.gameCount}>
-                    {current.gameCount} {current.gameCount === 1 ? 'game' : 'games'}
+                    {count(current.gameCount, 'game')}
                   </p>
                 ) : (
-                  <span className={`${styles.soonBadge} ${current.ownRom ? styles.ownBadge : ''}`}>{current.ownRom ? 'Your own ROMs' : 'Coming soon'}</span>
+                  <span className={`${styles.soonBadge} ${current.ownRom ? styles.ownBadge : ''}`}>{current.ownRom ? t('Your own ROMs') : t('Coming soon')}</span>
                 )}
               </div>
 
@@ -172,7 +173,7 @@ export default function ConsoleCarousel() {
                   enterConsole();
                 }}
               >
-                Enter
+                {t('Enter')}
               </button>
             </div>
           </motion.div>

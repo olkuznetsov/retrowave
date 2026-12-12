@@ -1,6 +1,7 @@
 import ConsoleCarousel from '../components/ConsoleCarousel/ConsoleCarousel';
 import MyGames from '../components/MyGames/MyGames';
 import FeaturedGames from '../components/FeaturedGames/FeaturedGames';
+import { t, lang } from '../i18n';
 
 const footer = {
   textAlign: 'center',
@@ -16,7 +17,7 @@ export default function HomePage() {
       <MyGames limit={6} />
       <FeaturedGames />
       <p style={footer}>
-        <a href="/privacy.html" style={{ color: 'inherit' }}>Privacy</a> · No ads, no tracking cookies
+        <a href={lang === 'uk' ? '/privacy-uk.html' : '/privacy.html'} style={{ color: 'inherit' }}>{t('Privacy')}</a> · {t('No ads, no tracking cookies')}
       </p>
     </>
   );

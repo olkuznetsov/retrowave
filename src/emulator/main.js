@@ -17,6 +17,7 @@ import { identify, boxArtThumb, GAMEDB_CREDIT } from '../lib/gamedb';
 import { track } from '../lib/track';
 import { getConsole } from '../data/consoles';
 import { storedZip } from '../lib/zip';
+import { t, lang } from '../i18n';
 
 const R2 = 'https://pub-44598954bf774754af38263b7890873b.r2.dev';
 const LOADER_URL = `${R2}/emulatorjs/loader.js`;
@@ -43,7 +44,7 @@ const currentUser = async () => { await authReady; return auth.currentUser; };
 
 const emu = () => window.EJS_emulator;
 const say = (text, ms = 4000) => emu()?.displayMessage(text, ms);
-const when = (t) => new Date(t).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
+const when = (ms) => new Date(ms).toLocaleString(lang === 'uk' ? 'uk-UA' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' });
 
 // Small JPEG of the current frame for the saves list (EmulatorJS 4.2.3 passes none to onSaveState)
 function thumbnail() {
@@ -70,7 +71,7 @@ function thumbnail() {
 // ---------- save / load state ----------
 
 async function saveState({ state }) {
-  if (!canSave()) return say('Saving is not available here');
+  if (!canSave()) return say(t('Saving is not available here'));
   let savedLocally = false;
   try {
     const [gz, shot] = await Promise.all([gzip(state), thumbnail()]);
@@ -79,24 +80,24 @@ async function saveState({ state }) {
     savedLocally = true;
 
     const user = await currentUser();
-    if (!user) return say('Saved on this device · sign in to sync across devices');
-    say('Saved · syncing to cloud…', 10000);
+    if (!user) return say(t('Saved on this device · sign in to sync across devices'));
+    say(t('Saved · syncing to cloud…'), 10000);
     const cloud = await uploadCloudSave(user, consoleId, gameId, gz, shot);
     await putLocalSave(consoleId, gameId, { ...local, cloudId: cloud.id });
-    say('Saved · synced to cloud');
+    say(t('Saved · synced to cloud'));
   } catch (err) {
     console.error('Save failed:', err);
     reportError('save-failed', `save: ${err?.message || err}`);
-    const why = /storage full/i.test(err?.message) ? 'cloud storage is full — delete old saves on the game page'
-      : /too many/i.test(err?.message) ? 'too many saves at once, try again in a minute' : 'cloud sync failed';
-    say(savedLocally ? `Saved on this device · ${why}` : 'Save failed');
+    const why = /storage full/i.test(err?.message) ? t('cloud storage is full — delete old saves on the game page')
+      : /too many/i.test(err?.message) ? t('too many saves at once, try again in a minute') : t('cloud sync failed');
+    say(savedLocally ? `${t('Saved on this device')} · ${why}` : t('Save failed'));
   }
 }
 
 // Load = the newest of this device's save and the cloud's latest
 async function loadState() {
-  if (!canSave()) return say('Loading is not available here');
-  say('Loading save…', 10000);
+  if (!canSave()) return say(t('Loading is not available here'));
+  say(t('Loading save…'), 10000);
   try {
     const local = await getLocalSave(consoleId, gameId);
     let pick = local ? { from: 'device', savedAt: local.savedAt } : null;
@@ -105,23 +106,23 @@ async function loadState() {
     if (user) {
       try {
         const [latest] = await listCloudSaves(user, consoleId, gameId);
-        const t = latest && Date.parse(latest.savedAt);
-        if (latest && latest.id !== local?.cloudId && (!pick || t > pick.savedAt)) {
-          pick = { from: 'cloud', id: latest.id, savedAt: t };
+        const ts = latest && Date.parse(latest.savedAt);
+        if (latest && latest.id !== local?.cloudId && (!pick || ts > pick.savedAt)) {
+          pick = { from: 'cloud', id: latest.id, savedAt: ts };
         }
       } catch (err) {
         console.error('Cloud list failed:', err);
       }
     }
-    if (!pick) return say('No saves yet — use Save State first');
+    if (!pick) return say(t('No saves yet — use Save State first'));
 
     const gz = pick.from === 'device' ? local.state : await downloadCloudSave(user, consoleId, gameId, pick.id);
     emu().gameManager.loadState(await gunzip(gz));
-    say(`Loaded save from ${when(pick.savedAt)}`);
+    say(t('Loaded save from {when}', { when: when(pick.savedAt) }));
   } catch (err) {
     console.error('Load failed:', err);
     reportError('save-failed', `load: ${err?.message || err}`);
-    say('Could not load the save');
+    say(t('Could not load the save'));
   }
 }
 
@@ -134,8 +135,8 @@ async function fetchStartState(which) {
     const user = await currentUser();
     if (user) {
       const [latest] = await listCloudSaves(user, consoleId, gameId).catch(() => []);
-      const t = latest && Date.parse(latest.savedAt);
-      if (latest && latest.id !== local?.cloudId && (!best || t > best.savedAt)) best = { from: 'cloud', id: latest.id, savedAt: t };
+      const ts = latest && Date.parse(latest.savedAt);
+      if (latest && latest.id !== local?.cloudId && (!best || ts > best.savedAt)) best = { from: 'cloud', id: latest.id, savedAt: ts };
     }
     if (!best) return { none: true };
     const gz = best.from === 'device' ? local.state : await downloadCloudSave(user, consoleId, gameId, best.id);
@@ -175,10 +176,10 @@ async function onGameStart() {
   if (!startState) return;
   const picked = await startState;
   if (picked?.none) return; // nothing saved yet — a fresh start is right
-  if (!picked) return say('Could not load that save — starting fresh');
+  if (!picked) return say(t('Could not load that save — starting fresh'));
   setTimeout(() => {
     emu().gameManager.loadState(picked.bytes);
-    say(`Continuing from ${when(picked.savedAt)}`);
+    say(t('Continuing from {when}', { when: when(picked.savedAt) }));
   }, 10);
 }
 
@@ -201,10 +202,10 @@ const cardKey = () => `${consoleId}/${gameId}`;
 
 function saveCardRec() {
   return new Promise((resolve, reject) => {
-    const t = db.transaction('cards', 'readwrite');
-    t.objectStore('cards').put(cardRec, cardKey());
-    t.oncomplete = resolve;
-    t.onerror = () => reject(t.error);
+    const txn = db.transaction('cards', 'readwrite');
+    txn.objectStore('cards').put(cardRec, cardKey());
+    txn.oncomplete = resolve;
+    txn.onerror = () => reject(txn.error);
   });
 }
 
@@ -278,7 +279,7 @@ async function reconcileCard() {
   }
   await saveCardRec();
   cardReady = true;
-  if (chosen?.fromCloud) say(`Memory card synced from the cloud (${when(chosen.fromCloud)})`);
+  if (chosen?.fromCloud) say(t('Memory card synced from the cloud ({when})', { when: when(chosen.fromCloud) }));
 
   // A change made here while signed out or offline goes up now
   if (user && chosen && !chosen.synced && chosen.hash !== cardRec.syncedHash) await pushCard(user, chosen.bytes, chosen.hash);
@@ -320,8 +321,8 @@ function configureEmulator() {
     EJS_gameUrl: ownFile || params.get('rom') || '',
     EJS_gameName: gameName,
     EJS_color: '#1a4a7a',
-    // English UI like the site; no fetch of the browser's language file (uk.json isn't on R2)
-    EJS_language: 'en-US',
+    // The site's language; never the browser's own (EmulatorJS has no Ukrainian file of its own)
+    EJS_language: lang === 'uk' ? 'uk-UA' : 'en-US', // uk-UA.json on R2: our partial translation (design/emulatorjs)
     EJS_disableAutoLang: false,
     EJS_startOnLoaded: true,
     EJS_pathtodata: `${R2}/emulatorjs/`, // EmulatorJS 4.2.3 hosted on R2
@@ -350,6 +351,9 @@ function loadEmulatorScript() {
   s.src = LOADER_URL;
   document.body.appendChild(s);
 }
+
+// Static texts of emulator.html (data-i18n="English text")
+document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
 
 const overlay = document.getElementById('tap-overlay');
 
@@ -536,17 +540,16 @@ async function showBiosStatus() {
   const pick = document.getElementById('own-pick');
   box.classList.remove('hidden');
   const rec = await getOwnBios(consoleId).catch(() => null);
-  const kb = (n) => `${Math.round(n / 1024)} KB`;
+  const kb = (n) => t('{n} KB', { n: Math.round(n / 1024) });
   if (rec) {
     statusEl.innerHTML = '';
     const ok = document.createElement('span');
     ok.className = rec.size === ownBiosSpec.size ? 'ok' : 'warn';
-    ok.textContent = `✓ ${ownBiosSpec.label}: ${rec.name} (${kb(rec.size)})${rec.size === ownBiosSpec.size ? '' : ` — usually ${kb(ownBiosSpec.size)}`}`;
-    statusEl.append(ok, document.createElement('br'), 'Kept on this device only.');
+    ok.textContent = `✓ ${ownBiosSpec.label}: ${rec.name} (${kb(rec.size)})${rec.size === ownBiosSpec.size ? '' : ` — ${t('usually {size}', { size: kb(ownBiosSpec.size) })}`}`;
+    statusEl.append(ok, document.createElement('br'), t('Kept on this device only.'));
     pick.classList.remove('disabled');
   } else {
-    statusEl.textContent = `This console also needs its ${ownBiosSpec.label} (${ownBiosSpec.files[0]}, ${kb(ownBiosSpec.size)}). `
-      + 'Pick your own dump once — it stays on this device and is never uploaded.';
+    statusEl.textContent = t('This console also needs its {bios} ({file}, {size}). Pick your own dump once — it stays on this device and is never uploaded.', { bios: ownBiosSpec.label, file: ownBiosSpec.files[0], size: kb(ownBiosSpec.size) });
     pick.classList.add('disabled');
   }
   return Boolean(rec);
@@ -559,7 +562,7 @@ function wireBiosPicker() {
     const file = input.files[0];
     if (!file) return;
     if (file.size > 4 * 1024 * 1024) {
-      error.textContent = `${file.name} is too big for a BIOS (${Math.round(file.size / 1048576)} MB)`;
+      error.textContent = t('{file} is too big for a BIOS ({mb} MB)', { file: file.name, mb: Math.round(file.size / 1048576) });
       return;
     }
     error.textContent = '';
@@ -590,8 +593,7 @@ function pickOwnRom(hint) {
   if (getConsole(consoleId)?.threads && !window.crossOriginIsolated) {
     // Without isolation there's no SharedArrayBuffer, and the core can't start — say why instead of failing later
     document.getElementById('own-pick').classList.add('disabled');
-    error.textContent = `${getConsole(consoleId).shortName} needs Chrome, Edge or Firefox on a computer or Android — `
-      + 'Safari (and every browser on iPhone and iPad) can\'t run its emulator yet.';
+    error.textContent = t("{console} needs Chrome, Edge or Firefox on a computer or Android — Safari (and every browser on iPhone and iPad) can't run its emulator yet.", { console: getConsole(consoleId).shortName });
     reportError('start-failed', 'threads core: page not cross-origin isolated');
     return;
   }
@@ -605,16 +607,16 @@ function pickOwnRom(hint) {
     if (!file || busy) return;
     const ext = (file.name.match(/\.[^.]+$/)?.[0] || '').toLowerCase();
     if (exts.length && !exts.includes(ext)) {
-      error.textContent = `${file.name} — this console takes ${exts.join(' ')}`;
+      error.textContent = t('{file} — this console takes {exts}', { file: file.name, exts: exts.join(' ') });
       return;
     }
     if (ownBiosSpec && !(await prepareOwnBios())) {
-      error.textContent = `Pick the ${ownBiosSpec.label} first`;
+      error.textContent = t('Pick the {bios} first', { bios: ownBiosSpec.label });
       return;
     }
     busy = true;
     error.textContent = '';
-    status.textContent = 'Recognising the game…';
+    status.textContent = t('Recognising the game…');
     await adoptFile(file);
     status.textContent = recognised ? `${recognised.title}${recognised.year ? ` (${recognised.year})` : ''}` : '';
     panel.classList.add('hidden');
@@ -644,11 +646,11 @@ async function continueFromLibrary(libId) {
     tapToPlay();
     return;
   }
-  const title = entry?.title || params.get('libTitle') || 'your game';
+  const title = entry?.title || params.get('libTitle') || t('your game');
   const fileName = entry?.fileName || params.get('libFile');
   pickOwnRom({
-    title: `Continue ${title}`,
-    text: fileName ? `Pick “${fileName}” — it isn't kept on this device` : "Pick the game's file — it isn't kept on this device",
+    title: t('Continue {title}', { title }),
+    text: fileName ? t("Pick “{file}” — it isn't kept on this device", { file: fileName }) : t("Pick the game's file — it isn't kept on this device"),
   });
 }
 

@@ -1,7 +1,7 @@
 // Add or update a game: uploads the ROM (and cover) to R2 and writes catalog.json.
 //
 //   npm run upload -- <rom file> <console> [--cover <image>] [--id <id>] [--title "..."]
-//                     [--year 1999] [--genre Racing] [--description "..."] [--dry-run]
+//                     [--year 1999] [--genre Racing] [--description "..."] [--description-uk "..."] [--dry-run]
 //                     [--author "..."] [--license MIT] [--source https://…]   (homebrew: shown on the game page)
 //   npm run upload -- <console> --id <existing id> [--cover <image>] [--title ...]   (edit, no ROM upload)
 //   npm run upload -- <console> --id <id> --remove      (drop from the catalog; files stay on R2)
@@ -24,6 +24,7 @@ const { values: opt, positionals } = parseArgs({
     year: { type: 'string' },
     genre: { type: 'string' },
     description: { type: 'string' },
+    'description-uk': { type: 'string' },
     author: { type: 'string' },
     license: { type: 'string' },
     source: { type: 'string' },
@@ -99,6 +100,7 @@ const entry = {
   ...(opt.year ? { year: Number(opt.year) } : {}),
   ...(opt.genre ? { genre: opt.genre } : {}),
   ...(opt.description ? { description: opt.description } : {}),
+  ...(opt['description-uk'] ? { descriptionUk: opt['description-uk'] } : {}),
   ...(opt.author ? { author: opt.author } : {}),
   ...(opt.license ? { license: opt.license } : {}),
   ...(opt.source ? { source: opt.source } : {}),

@@ -1,0 +1,9 @@
+# The canonical address is the workers.dev mirror: *.pages.dev doesn't resolve in Ukraine.
+User-agent: *
+Allow: /
+Disallow: /play/
+Disallow: /emulator
+Disallow: /profile
+Disallow: /stats
+
+Sitemap: https://retrowave.askuznetsov6996.workers.dev/sitemap.xml

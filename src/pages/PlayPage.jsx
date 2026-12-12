@@ -1,6 +1,7 @@
 import { useParams, useNavigate } from 'react-router-dom';
 import { getConsole, getGame, canPlayOwnRom } from '../data/consoles';
 import EmulatorPlayer from '../components/EmulatorPlayer/EmulatorPlayer';
+import { t } from '../i18n';
 
 export default function PlayPage() {
   const { consoleId, gameId } = useParams();
@@ -8,7 +9,7 @@ export default function PlayPage() {
 
   const consoleData = getConsole(consoleId);
   const game = gameId === 'own'
-    ? (canPlayOwnRom(consoleData) ? { id: 'own', title: 'Your own ROM', own: true } : null)
+    ? (canPlayOwnRom(consoleData) ? { id: 'own', title: t('Your own ROM'), own: true } : null)
     : getGame(consoleId, gameId);
 
   if (!consoleData || !game) {
@@ -21,12 +22,12 @@ export default function PlayPage() {
         height: '100vh',
         gap: '16px',
       }}>
-        <h2>Game not found</h2>
+        <h2>{t('Game not found')}</h2>
         <button
           className="btn-ffx"
           onClick={() => navigate('/')}
         >
-          Back to Consoles
+          {t('Back to Consoles')}
         </button>
       </div>
     );

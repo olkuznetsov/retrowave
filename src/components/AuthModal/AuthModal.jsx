@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import styles from './AuthModal.module.css';
+import { t } from '../../i18n';
 
 export default function AuthModal({ isOpen, onClose }) {
   const [mode, setMode] = useState('login'); // 'login' or 'register'
@@ -28,7 +29,7 @@ export default function AuthModal({ isOpen, onClose }) {
       onClose();
       resetForm();
     } catch (err) {
-      setError(err.message?.replace('Firebase: ', '') || 'An error occurred');
+      setError(err.message?.replace('Firebase: ', '') || t('An error occurred'));
     } finally {
       setLoading(false);
     }
@@ -42,7 +43,7 @@ export default function AuthModal({ isOpen, onClose }) {
       onClose();
       resetForm();
     } catch (err) {
-      setError(err.message?.replace('Firebase: ', '') || 'An error occurred');
+      setError(err.message?.replace('Firebase: ', '') || t('An error occurred'));
     } finally {
       setLoading(false);
     }
@@ -72,12 +73,12 @@ export default function AuthModal({ isOpen, onClose }) {
         </button>
 
         <h2 className={styles.title}>
-          {mode === 'login' ? 'Welcome Back' : 'Join RetroWave'}
+          {mode === 'login' ? t('Welcome Back') : t('Join RetroWave')}
         </h2>
         <p className={styles.subtitle}>
           {mode === 'login'
-            ? 'Sign in to access your saves and favorites'
-            : 'Create an account to save your progress'
+            ? t('Sign in to access your saves and favorites')
+            : t('Create an account to save your progress')
           }
         </p>
 
@@ -93,11 +94,11 @@ export default function AuthModal({ isOpen, onClose }) {
             <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
             <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
           </svg>
-          Continue with Google
+          {t('Continue with Google')}
         </button>
 
         <div className={styles.divider}>
-          <span>or</span>
+          <span>{t('or')}</span>
         </div>
 
         {/* Email Form */}
@@ -106,7 +107,7 @@ export default function AuthModal({ isOpen, onClose }) {
             <input
               type="text"
               className="input-ffx"
-              placeholder="Display Name"
+              placeholder={t('Display Name')}
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
             />
@@ -114,7 +115,7 @@ export default function AuthModal({ isOpen, onClose }) {
           <input
             type="email"
             className="input-ffx"
-            placeholder="Email"
+            placeholder={t('Email')}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
@@ -122,7 +123,7 @@ export default function AuthModal({ isOpen, onClose }) {
           <input
             type="password"
             className="input-ffx"
-            placeholder="Password"
+            placeholder={t('Password')}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
@@ -136,14 +137,14 @@ export default function AuthModal({ isOpen, onClose }) {
             className={`btn-ffx ${styles.submitBtn}`}
             disabled={loading}
           >
-            {loading ? 'Loading...' : mode === 'login' ? 'Sign In' : 'Create Account'}
+            {loading ? t('Loading…') : mode === 'login' ? t('Sign In') : t('Create Account')}
           </button>
         </form>
 
         <p className={styles.switchMode}>
-          {mode === 'login' ? "Don't have an account?" : 'Already have an account?'}
+          {mode === 'login' ? t("Don't have an account?") : t('Already have an account?')}
           <button onClick={switchMode} className={styles.switchBtn}>
-            {mode === 'login' ? 'Sign Up' : 'Sign In'}
+            {mode === 'login' ? t('Sign Up') : t('Sign In')}
           </button>
         </p>
       </div>

@@ -5,6 +5,7 @@ import { getConsole, getGame } from '../data/consoles';
 import GameCover from '../components/GameCover/GameCover';
 import MyGames from '../components/MyGames/MyGames';
 import styles from './ProfilePage.module.css';
+import { t } from '../i18n';
 
 export default function ProfilePage() {
   const { user } = useAuth();
@@ -21,8 +22,8 @@ export default function ProfilePage() {
     return (
       <div className={styles.profilePage}>
         <div className={styles.notLoggedIn}>
-          <h2>Sign in to view your profile</h2>
-          <p>Create an account to save your favorite games, keep saves in the cloud and see My games on every device.</p>
+          <h2>{t('Sign in to view your profile')}</h2>
+          <p>{t('Create an account to save your favorite games, keep saves in the cloud and see My games on every device.')}</p>
         </div>
         <MyGames variant="manage" />
       </div>
@@ -52,14 +53,14 @@ export default function ProfilePage() {
           <svg width="20" height="20" viewBox="0 0 24 24" fill="#ff6b9d" stroke="#ff6b9d" strokeWidth="2">
             <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
           </svg>
-          Favorite Games ({shownFavorites.length})
+          {t('Favorite Games')} ({shownFavorites.length})
         </h2>
 
         {shownFavorites.length === 0 ? (
           <div className={styles.emptyFavs}>
-            <p>No favorites yet.</p>
+            <p>{t('No favorites yet.')}</p>
             <p className={styles.emptyHint}>
-              Browse consoles and click the heart icon to add games!
+              {t('Browse consoles and click the heart icon to add games!')}
             </p>
           </div>
         ) : (

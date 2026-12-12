@@ -4,6 +4,7 @@ import { useLibrary, continueUrl } from '../../hooks/useLibrary';
 import { getConsole } from '../../data/consoles';
 import GameCover from '../GameCover/GameCover';
 import styles from './MyGames.module.css';
+import { t } from '../../i18n';
 
 // "My games" — games the player has played (library and own ROMs). `row` on the home page (hidden when empty), `manage` in the profile.
 export default function MyGames({ variant = 'row', limit }) {
@@ -17,24 +18,24 @@ export default function MyGames({ variant = 'row', limit }) {
 
   const onRemove = async (e, entry) => {
     e.stopPropagation();
-    if (!window.confirm(`Remove ${entry.title} from My games? Its saves are kept.`)) return;
+    if (!window.confirm(t('Remove {title} from My games? Its saves are kept.', { title: entry.title }))) return;
     setRemoving(`${entry.consoleId}/${entry.gameId}`);
     try {
       await remove(entry);
     } catch (err) {
-      window.alert(`Could not remove: ${err.message}`);
+      window.alert(`${t('Could not remove:')} ${err.message}`);
     } finally {
       setRemoving(null);
     }
   };
 
   return (
-    <section className={manage ? styles.manage : styles.row} aria-label="My games">
+    <section className={manage ? styles.manage : styles.row} aria-label={t('My games')}>
       <h2 className={styles.heading}>
-        My games{manage && ` (${entries.length})`}
+        {t('My games')}{manage && ` (${entries.length})`}
       </h2>
       {manage && entries.length === 0 && (
-        <p className={styles.empty}>Games you play show up here, so you can continue in one click.</p>
+        <p className={styles.empty}>{t('Games you play show up here, so you can continue in one click.')}</p>
       )}
       <div className={styles.list}>
         {shown.map((entry) => {
@@ -48,7 +49,7 @@ export default function MyGames({ variant = 'row', limit }) {
               className={`glass-panel ${styles.card}`}
               onClick={() => navigate(continueUrl(entry))}
               onKeyDown={(e) => { if (e.key === 'Enter') navigate(continueUrl(entry)); }}
-              title={entry.onDevice ? 'Continue' : `Continue — you'll pick ${entry.fileName || 'the file'} again`}
+              title={entry.onDevice ? t('Continue') : t("Continue — you'll pick {file} again", { file: entry.fileName || t('the file') })}
             >
               <div className={styles.cover}>
                 <GameCover
@@ -64,9 +65,9 @@ export default function MyGames({ variant = 'row', limit }) {
                   {consoleData?.shortName || entry.consoleId}
                   {entry.year ? ` · ${entry.year}` : ''}
                   {entry.tags ? ` · ${entry.tags}` : ''}
-                  {entry.catalog ? '' : ' · your file'}
+                  {entry.catalog ? '' : ` · ${t('your file')}`}
                 </span>
-                <span className={styles.continue}>{entry.onDevice ? '▶ Continue' : '▶ Continue · pick file'}</span>
+                <span className={styles.continue}>{entry.onDevice ? `▶ ${t('Continue')}` : `▶ ${t('Continue')} · ${t('pick file')}`}</span>
               </div>
               {manage && (
                 <button
@@ -74,8 +75,8 @@ export default function MyGames({ variant = 'row', limit }) {
                   className={styles.remove}
                   onClick={(e) => onRemove(e, entry)}
                   disabled={removing === key}
-                  aria-label={`Remove ${entry.title}`}
-                  title="Remove from My games"
+                  aria-label={t('Remove {title}', { title: entry.title })}
+                  title={t('Remove from My games')}
                 >
                   ✕
                 </button>
