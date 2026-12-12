@@ -1,4 +1,4 @@
-// The player page (emulator.html): configures EmulatorJS and owns save states.
+// The player page (emulator.html): configures EmulatorJS and owns save states and memory cards.
 // Runs in an iframe on desktop and as a full page on mobile — either way it is the
 // site's own origin, so it sees the same Firebase sign-in and the same IndexedDB.
 //
@@ -7,7 +7,8 @@
 import { getAuth, onAuthStateChanged } from 'firebase/auth';
 import { app } from '../firebase';
 import {
-  gzip, gunzip, getLocalSave, putLocalSave, listCloudSaves, uploadCloudSave, downloadCloudSave,
+  gzip, gunzip, sha256, getLocalSave, putLocalSave, listCloudSaves, uploadCloudSave, downloadCloudSave,
+  openDb, getCardSync, getCloudCardMeta, downloadCloudCard, uploadCloudCard,
 } from '../lib/saves';
 
 const R2 = 'https://pub-44598954bf774754af38263b7890873b.r2.dev';
@@ -128,6 +129,12 @@ const startState = startParam && canSave
   : null;
 
 async function onGameStart() {
+  if (canSave) {
+    emu().on('saveSaveFiles', onCardFlushed);
+    emu().on('exit', () => { exited = true; }); // EmulatorJS flushes and unmounts on exit/unload
+    // On failure cardReady stays false: flushes are ignored, so the stored card is never overwritten
+    reconcileCard().catch(err => console.error('Memory card start-up failed:', err));
+  }
   if (!startState) return;
   const picked = await startState;
   if (!picked) return say('Could not load that save — starting fresh');
@@ -137,10 +144,130 @@ async function onGameStart() {
   }, 10);
 }
 
-// In-game saves (memory cards, SRAM) live in EmulatorJS's own IndexedDB file system.
-// Flush them when the page is hidden, not only on its 1-minute timer.
+// ---------- in-game saves (memory cards / SRAM) ----------
+// The core keeps its card as a file in EmulatorJS's IDBFS mount (/data/saves/<core>/<rom>.srm),
+// but that mount can't be trusted: its autoPersist never fires in this build, and on page unload
+// EmulatorJS flushes and then unmounts it, so any sync started there wipes the stored copy
+// (both found 12.12). So the card lives in OUR IndexedDB record (`retrowave/cards`, per game):
+//   card — the bytes; localHash/localChangedAt — when they last changed here;
+//   syncedHash — the card this device and the cloud last agreed on; blankHash — the core's empty card.
+// On start the chosen card (this device's or the cloud's, newer wins) is put into the running core
+// the way EmulatorJS's own "Load Save Files" button does. After that every flush is stored and,
+// signed in, uploaded.
+
+let db = null;           // kept open so a flush during page unload can start its write at once
+let cardRec = {};
+let cardReady = false;   // until the start-up card is in place, flushes carry the core's empty card
+let cardWork = Promise.resolve();
+const CARD_KEY = `${consoleId}/${gameId}`;
+
+function saveCardRec() {
+  return new Promise((resolve, reject) => {
+    const t = db.transaction('cards', 'readwrite');
+    t.objectStore('cards').put(cardRec, CARD_KEY);
+    t.oncomplete = resolve;
+    t.onerror = () => reject(t.error);
+  });
+}
+
+const sameBytes = (a, b) => a && b && a.length === b.length && a.every((v, i) => v === b[i]);
+
+// Same steps as EmulatorJS's own "Load Save Files" button
+function writeCard(bytes) {
+  const gm = emu().gameManager;
+  const path = gm.getSaveFilePath();
+  let dir = '';
+  for (const part of path.split('/').slice(0, -1).filter(Boolean)) {
+    dir += `/${part}`;
+    if (!gm.FS.analyzePath(dir).exists) gm.FS.mkdir(dir);
+  }
+  if (gm.FS.analyzePath(path).exists) gm.FS.unlink(path);
+  gm.FS.writeFile(path, bytes);
+  gm.loadSaveFiles();
+}
+
+async function pushCard(user, bytes, hash) {
+  await uploadCloudCard(user, consoleId, gameId, await gzip(bytes), hash);
+  cardRec.syncedHash = hash;
+  await saveCardRec();
+}
+
+async function reconcileCard() {
+  db = await openDb();
+  cardRec = (await getCardSync(consoleId, gameId)) || {};
+
+  // The game has only just booted, so whatever the core holds now is its empty card
+  const blank = emu().gameManager.getSaveFile();
+  if (blank) cardRec.blankHash = await sha256(blank);
+
+  let local = cardRec.card ? { bytes: cardRec.card, hash: cardRec.localHash || await sha256(cardRec.card) } : null;
+  if (local?.hash === cardRec.blankHash) local = null;
+
+  let chosen = local;
+  let user = await currentUser();
+  if (user) {
+    try {
+      const cloud = await getCloudCardMeta(user, consoleId, gameId);
+      if (cloud && cloud.hash !== local?.hash) {
+        const localChanged = Boolean(local) && local.hash !== cardRec.syncedHash;
+        const cloudChanged = cloud.hash !== cardRec.syncedHash;
+        const cloudWins = !localChanged || (cloudChanged && Date.parse(cloud.updatedAt) > (cardRec.localChangedAt || 0));
+        if (cloudWins) {
+          const bytes = await downloadCloudCard(user, consoleId, gameId, cloud.hash);
+          if (local) cardRec.replaced = local.bytes; // the card we overwrite, just in case
+          chosen = { bytes, hash: cloud.hash, changedAt: Date.parse(cloud.updatedAt), synced: true, fromCloud: cloud.updatedAt };
+        }
+      } else if (cloud) {
+        cardRec.syncedHash = cloud.hash;
+      }
+    } catch (err) {
+      // Offline or the API is down: play with this device's card; it goes up on the next start
+      console.error('Cloud memory card unavailable:', err);
+      chosen = local;
+      user = null;
+    }
+  }
+
+  if (chosen) {
+    writeCard(chosen.bytes);
+    cardRec = {
+      ...cardRec,
+      card: chosen.bytes,
+      localHash: chosen.hash,
+      localChangedAt: chosen.changedAt ?? cardRec.localChangedAt ?? Date.now(),
+      ...(chosen.synced ? { syncedHash: chosen.hash } : {}),
+    };
+  }
+  await saveCardRec();
+  cardReady = true;
+  if (chosen?.fromCloud) say(`Memory card synced from the cloud (${when(chosen.fromCloud)})`);
+
+  // A change made here while signed out or offline goes up now
+  if (user && chosen && !chosen.synced && chosen.hash !== cardRec.syncedHash) await pushCard(user, chosen.bytes, chosen.hash);
+}
+
+// EmulatorJS event after every flush of in-game saves (1-minute timer, page hidden, exit/unload)
+function onCardFlushed(bytes) {
+  if (!cardReady || !bytes || sameBytes(bytes, cardRec.card)) return;
+  const card = bytes.slice();
+  cardRec = { ...cardRec, card, localHash: null, localChangedAt: Date.now() };
+  const stored = saveCardRec(); // starts synchronously — survives an unload better than anything awaited
+
+  cardWork = cardWork.then(async () => {
+    await stored;
+    const hash = await sha256(card);
+    if (cardRec.card !== card) return; // a newer flush took over
+    cardRec.localHash = hash;
+    await saveCardRec();
+    const user = auth.currentUser;
+    if (user && hash !== cardRec.blankHash && hash !== cardRec.syncedHash) await pushCard(user, card, hash);
+  }).catch(err => console.error('Memory card save failed:', err));
+}
+
+// Flush when the page is hidden, not only on the 1-minute timer (not after exit: the file system is gone)
+let exited = false;
 function flushInGameSaves() {
-  try { if (emu()?.started) emu().gameManager.saveSaveFiles(); } catch (err) { console.error(err); }
+  try { if (emu()?.started && !exited) emu().gameManager.saveSaveFiles(); } catch (err) { console.error(err); }
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) flushInGameSaves(); });
 window.addEventListener('pagehide', flushInGameSaves);

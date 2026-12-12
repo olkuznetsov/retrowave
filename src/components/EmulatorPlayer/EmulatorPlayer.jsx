@@ -100,7 +100,7 @@ export default function EmulatorPlayer({ game, consoleData, onExit }) {
         src={emulatorUrl}
         className={styles.iframe}
         title={`Playing ${game.title}`}
-        allow="gamepad; autoplay; fullscreen"
+        allow="gamepad; autoplay; fullscreen; screen-wake-lock"
         allowFullScreen
       />
     </div>

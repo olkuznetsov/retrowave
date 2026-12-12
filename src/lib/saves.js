@@ -17,23 +17,27 @@ export const gunzip = (bytes) => pipeThrough(bytes, new DecompressionStream('gzi
 // Separate from EmulatorJS's ROM cache, which stays off (iOS Safari rejects big ROMs).
 
 const DB_NAME = 'retrowave';
-const STORE = 'states';
+const STORES = ['states', 'cards']; // states: save-state slot per game; cards: in-game memory card per game
 
-function openDb() {
+export function openDb() {
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, 1);
-    req.onupgradeneeded = () => req.result.createObjectStore(STORE);
+    const req = indexedDB.open(DB_NAME, 2);
+    req.onupgradeneeded = () => {
+      for (const name of STORES) {
+        if (!req.result.objectStoreNames.contains(name)) req.result.createObjectStore(name);
+      }
+    };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
   });
 }
 
-async function tx(mode, fn) {
+async function tx(store, mode, fn) {
   const db = await openDb();
   try {
     return await new Promise((resolve, reject) => {
-      const t = db.transaction(STORE, mode);
-      const req = fn(t.objectStore(STORE));
+      const t = db.transaction(store, mode);
+      const req = fn(t.objectStore(store));
       t.oncomplete = () => resolve(req?.result);
       t.onerror = () => reject(t.error);
       t.onabort = () => reject(t.error);
@@ -46,15 +50,23 @@ async function tx(mode, fn) {
 const localKey = (consoleId, gameId) => `${consoleId}/${gameId}`;
 
 /** @returns {Promise<{state: Uint8Array, shot: Blob|null, savedAt: number}|undefined>} state is gzipped */
-export const getLocalSave = (consoleId, gameId) => tx('readonly', s => s.get(localKey(consoleId, gameId)));
-export const putLocalSave = (consoleId, gameId, save) => tx('readwrite', s => s.put(save, localKey(consoleId, gameId)));
-export const deleteLocalSave = (consoleId, gameId) => tx('readwrite', s => s.delete(localKey(consoleId, gameId)));
+export const getLocalSave = (consoleId, gameId) => tx('states', 'readonly', s => s.get(localKey(consoleId, gameId)));
+export const putLocalSave = (consoleId, gameId, save) => tx('states', 'readwrite', s => s.put(save, localKey(consoleId, gameId)));
+export const deleteLocalSave = (consoleId, gameId) => tx('states', 'readwrite', s => s.delete(localKey(consoleId, gameId)));
+
+/** In-game memory card record for a game (fields: see src/emulator/main.js); written there via a kept-open db */
+export const getCardSync = (consoleId, gameId) => tx('cards', 'readonly', s => s.get(localKey(consoleId, gameId)));
+
+export async function sha256(bytes) {
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
 
 // ---------- cloud ----------
 
 async function api(user, path, init = {}) {
   const token = await user.getIdToken();
-  const res = await fetch(`${API}/saves/${path}`, {
+  const res = await fetch(`${API}/${path.startsWith('cards/') ? '' : 'saves/'}${path}`, {
     ...init,
     headers: { ...init.headers, Authorization: `Bearer ${token}` },
   });
@@ -88,4 +100,29 @@ export async function fetchCloudShot(user, consoleId, gameId, id) {
 
 export async function deleteCloudSave(user, consoleId, gameId, id) {
   await api(user, `${consoleId}/${gameId}/${id}`, { method: 'DELETE' });
+}
+
+// ---------- cloud memory cards (in-game saves) ----------
+
+/** @returns {Promise<{hash: string, updatedAt: string, size: number}|null>} */
+export async function getCloudCardMeta(user, consoleId, gameId) {
+  return (await api(user, `cards/${consoleId}/${gameId}`, { cache: 'no-store' })).json();
+}
+
+/** @returns {Promise<Uint8Array>} the raw card, checked against the hash the cloud reported */
+export async function downloadCloudCard(user, consoleId, gameId, expectedHash) {
+  const res = await api(user, `cards/${consoleId}/${gameId}/data`, { cache: 'no-store' });
+  const card = await gunzip(new Uint8Array(await res.arrayBuffer()));
+  if (await sha256(card) !== expectedHash) throw new Error('Cloud memory card changed while downloading');
+  return card;
+}
+
+// keepalive lets the upload finish while the page is closing (browsers cap such bodies at 64 KB)
+export async function uploadCloudCard(user, consoleId, gameId, gzCard, hash) {
+  return (await api(user, `cards/${consoleId}/${gameId}`, {
+    method: 'PUT',
+    body: gzCard,
+    headers: { 'X-Card-Hash': hash, 'Content-Type': 'application/octet-stream' },
+    keepalive: gzCard.length < 60 * 1024,
+  })).json();
 }

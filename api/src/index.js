@@ -6,6 +6,11 @@
 //   GET    /saves/:console/:game/:id/shot     → screenshot
 //   DELETE /saves/:console/:game/:id
 //
+//   GET    /cards/:console/:game              → { hash, updatedAt, size } | null   (in-game memory card / SRAM)
+//   GET    /cards/:console/:game/data         → card bytes (gzip, as uploaded)
+//   PUT    /cards/:console/:game              ← raw body (gzip), header X-Card-Hash = sha256 of the raw card
+//                                               (the replaced card is kept as memcard.prev)
+//
 // Every request needs `Authorization: Bearer <Firebase ID token>`; objects live under <uid>/.
 
 const KEEP_PER_GAME = 5;
@@ -13,6 +18,8 @@ const MAX_STATE_BYTES = 32 * 1024 * 1024;
 const MAX_SHOT_BYTES = 2 * 1024 * 1024;
 const ID = /^[a-z0-9-]{1,64}$/;
 const SAVE_ID = /^\d{13}$/;
+const MAX_CARD_BYTES = 4 * 1024 * 1024;
+const HASH = /^[0-9a-f]{64}$/;
 const JWKS_URL = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
 
 export default {
@@ -35,6 +42,7 @@ async function route(request, env) {
   const url = new URL(request.url);
   const parts = url.pathname.split('/').filter(Boolean);
   if (parts[0] === 'health') return json({ ok: true });
+  if (parts[0] === 'cards') return routeCards(request, env, parts);
   if (parts[0] !== 'saves' || parts.length < 3 || parts.length > 5) throw new HttpError(404, 'Not found');
 
   const [, consoleId, gameId, saveId, extra] = parts;
@@ -53,6 +61,41 @@ async function route(request, env) {
   if (saveId && !extra && method === 'DELETE') {
     await env.SAVES.delete([`${prefix}${saveId}.state`, `${prefix}${saveId}.shot`]);
     return json({ ok: true });
+  }
+  throw new HttpError(405, 'Method not allowed');
+}
+
+async function routeCards(request, env, parts) {
+  const [, consoleId, gameId, extra, ...rest] = parts;
+  if (!ID.test(consoleId || '') || !ID.test(gameId || '') || rest.length) throw new HttpError(404, 'Not found');
+  if (extra !== undefined && extra !== 'data') throw new HttpError(404, 'Not found');
+
+  const uid = await verifyFirebaseToken(request, env);
+  const key = `${uid}/${consoleId}/${gameId}/memcard`;
+  const method = request.method;
+
+  if (!extra && method === 'GET') {
+    const head = await env.SAVES.head(key);
+    return json(head ? { hash: head.customMetadata.hash, updatedAt: head.customMetadata.updatedAt, size: head.size } : null);
+  }
+  if (extra && method === 'GET') return object(env, key, 'no-store'); // overwritten in place — never cache
+  if (!extra && method === 'PUT') {
+    const hash = request.headers.get('X-Card-Hash') || '';
+    if (!HASH.test(hash)) throw new HttpError(400, 'Missing X-Card-Hash');
+    const body = await request.arrayBuffer();
+    if (body.byteLength === 0) throw new HttpError(400, 'Empty card');
+    if (body.byteLength > MAX_CARD_BYTES) throw new HttpError(413, 'Card too large');
+
+    const previous = await env.SAVES.get(key);
+    if (previous) {
+      await env.SAVES.put(`${key}.prev`, await previous.arrayBuffer(), { customMetadata: previous.customMetadata });
+    }
+    const updatedAt = new Date().toISOString();
+    await env.SAVES.put(key, body, {
+      httpMetadata: { contentType: 'application/octet-stream' },
+      customMetadata: { hash, updatedAt },
+    });
+    return json({ hash, updatedAt, size: body.byteLength });
   }
   throw new HttpError(405, 'Method not allowed');
 }
@@ -95,13 +138,14 @@ async function putSave(request, env, prefix) {
   return { id, savedAt: new Date(Number(id)).toISOString(), size: state.size, shot: shot instanceof File && shot.size > 0 };
 }
 
-async function object(env, key) {
+// Save states never change under their id, so they may be cached; the memory card may not
+async function object(env, key, cacheControl = 'private, max-age=31536000, immutable') {
   const obj = await env.SAVES.get(key);
   if (!obj) throw new HttpError(404, 'Not found');
   return new Response(obj.body, {
     headers: {
       'Content-Type': obj.httpMetadata?.contentType || 'application/octet-stream',
-      'Cache-Control': 'private, max-age=31536000, immutable',
+      'Cache-Control': cacheControl,
     },
   });
 }
@@ -182,7 +226,7 @@ function corsHeaders(request, env) {
   return {
     'Access-Control-Allow-Origin': origin,
     'Access-Control-Allow-Methods': 'GET, PUT, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+    'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Card-Hash',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
   };

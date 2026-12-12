@@ -23,7 +23,7 @@ A retro gaming platform with a Final Fantasy X / PS2-era aesthetic. Users can pl
 | Emulation | EmulatorJS v4.2.3 (self-hosted on Cloudflare R2) |
 | Auth | Firebase Authentication (Google + Email/Password) |
 | Database | Cloud Firestore (favorites only) |
-| Save states | Device: IndexedDB `retrowave/states`. Cloud: `retrowave-api` Worker (`api/`) → private R2 bucket `retrowave-saves`. Firebase Storage was never created (needs the paid plan) — don't use it |
+| Save states + memory cards | Device: IndexedDB `retrowave/states`, `retrowave/cards`. Cloud: `retrowave-api` Worker (`api/`) → private R2 bucket `retrowave-saves`. Firebase Storage was never created (needs the paid plan) — don't use it |
 | ROM/asset storage | Cloudflare R2 (S3-compatible, public bucket) |
 | Hosting | Cloudflare Pages |
 
@@ -86,7 +86,7 @@ All EmulatorJS globals are set in `configureEmulator()`:
 - `EJS_disableDatabases = true` → avoids iOS Safari IndexedDB quota crash on large ROMs (ROM/core cache only; save states use our own store)
 - `EJS_onSaveState` / `EJS_onLoadState` → ours: save = device slot + cloud upload when signed in; load = the newer of device and cloud
 - `?state=local|<cloud id>` → that save is applied on game start ("Continue" on the game page)
-- In-game saves (memory cards) stay in EmulatorJS's IDBFS `/data/saves`, flushed every 60 s and when the page hides — device only for now
+- In-game saves (memory cards/SRAM): DON'T rely on EmulatorJS's IDBFS `/data/saves` — its autoPersist never fires here and its unload path (flush → unmount) wipes the store if a sync is running. The card lives in our IndexedDB `retrowave/cards`; on start it's put into the core like EJS's "Load Save Files" button (write file + `gameManager.loadSaveFiles()`). Signed in, it syncs with `/cards/...` on the API: on start the changed/newer side wins, then every flush (60 s, page hidden, exit) uploads. The core's empty card (hashed right after boot) is never uploaded
 - `EJS_startOnLoaded = true`
 - Mobile gets a tap-to-start overlay (unlocks iOS AudioContext via user gesture)
 - Desktop loads immediately
