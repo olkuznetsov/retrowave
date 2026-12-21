@@ -11,7 +11,7 @@ import {
   gzip, gunzip, sha256, getLocalSave, putLocalSave, listCloudSaves, uploadCloudSave, downloadCloudSave,
   openDb, getCardSync, getCloudCardMeta, downloadCloudCard, uploadCloudCard,
   getLibraryEntry, putLibraryEntry, getKeptRom, putKeptRom, putCloudLibraryEntry, MAX_KEPT_ROM,
-  getOwnBios, putOwnBios,
+  getOwnBios, putOwnBios, fetchSharedSave,
 } from '../lib/saves';
 import { identify, boxArtThumb, GAMEDB_CREDIT } from '../lib/gamedb';
 import { track } from '../lib/track';
@@ -152,9 +152,15 @@ async function fetchStartState(which) {
 }
 
 const startParam = params.get('state');
-const startState = startParam && canSave()
-  ? fetchStartState(startParam).catch(err => { console.error('Start save failed:', err); return null; })
-  : null;
+const shareParam = params.get('share');
+const startState = shareParam && canSave()
+  // Someone's shared save: the game starts from their spot (it is never written over anything of this player's)
+  ? fetchSharedSave(consoleId, gameId, shareParam)
+    .then(async ({ state, savedAt }) => ({ bytes: await gunzip(state), savedAt, shared: true }))
+    .catch(err => { console.error('Shared save failed:', err); return { expired: err.message === 'expired' }; })
+  : startParam && canSave()
+    ? fetchStartState(startParam).catch(err => { console.error('Start save failed:', err); return null; })
+    : null;
 
 // ---------- rewind & CRT filter ----------
 
@@ -188,6 +194,30 @@ function toggleCrt() {
   showCrtState();
 }
 
+// EmulatorJS snapshots the whole machine every 6 frames for rewind, which cost up to a third of the frame rate
+// (measured on an Iris Plus 645: NES 41 fps, SNES 27-54). Every 25 frames is free there and still rewinds fine;
+// on slower devices the watchdog makes it rarer, and in the end practically switches it off — speed comes first.
+function keepRewindCheap() {
+  const gm = emu()?.gameManager;
+  if (!gm || !emu().rewindEnabled || emu().preGetSetting('rewind-granularity')) return; // the player chose a step
+  const steps = [25, 60, 100000];
+  gm.setRewindGranularity(steps.shift());
+  let slow = 0;
+  let last = null;
+  const timer = setInterval(() => {
+    const e = emu();
+    if (exited || !steps.length) return clearInterval(timer);
+    if (document.hidden || e.paused || e.isFastForward || e.isSlowMotion) { last = null; return; }
+    const now = { frame: gm.getFrameNum(), t: performance.now() };
+    if (last) {
+      const fps = (now.frame - last.frame) / (now.t - last.t) * 1000;
+      slow = fps > 5 && fps < 48 ? slow + 1 : 0; // PAL games run at 50
+      if (slow >= 2) { gm.setRewindGranularity(steps.shift()); slow = 0; }
+    }
+    last = now;
+  }, 2000);
+}
+
 let crtAndRewindReady = false;
 function setUpCrtAndRewind() {
   if (crtAndRewindReady) return; // once per page, even if the game restarts
@@ -203,6 +233,7 @@ function setUpCrtAndRewind() {
   });
 
   if (!rewindOn) return;
+  keepRewindCheap();
   // Hold Backspace to rewind (EmulatorJS has the feature but no key for it)
   const hold = (down) => (e) => {
     if (e.key !== 'Backspace' || e.target?.closest?.('input, textarea, [contenteditable]')) return;
@@ -281,7 +312,10 @@ async function onGameStart() {
   });
   if (isOwn) rememberGame().catch(err => console.error('My games:', err));
   else if (canSave()) rememberLibraryGame().catch(err => console.error('My games:', err));
-  if (canSave()) {
+  // A shared save carries the sharer's in-game save (cartridge RAM) inside it — this session must not sync
+  // that over the player's own memory card, so it doesn't touch the card at all
+  if (canSave() && shareParam) emu().on('exit', () => { exited = true; });
+  if (canSave() && !shareParam) {
     emu().on('saveSaveFiles', onCardFlushed);
     emu().on('exit', () => { exited = true; }); // EmulatorJS flushes and unmounts on exit/unload
     // On failure cardReady stays false: flushes are ignored, so the stored card is never overwritten
@@ -290,10 +324,13 @@ async function onGameStart() {
   if (!startState) return;
   const picked = await startState;
   if (picked?.none) return; // nothing saved yet — a fresh start is right
-  if (!picked) return say(t('Could not load that save — starting fresh'));
+  if (picked?.expired) return say(t('That shared save has expired — starting fresh'), 6000);
+  if (!picked?.bytes) return say(t('Could not load that save — starting fresh'));
   setTimeout(() => {
     emu().gameManager.loadState(picked.bytes);
-    say(t('Continuing from {when}', { when: when(picked.savedAt) }));
+    say(picked.shared
+      ? t('Playing from a shared save ({when})', { when: picked.savedAt ? when(picked.savedAt) : '—' })
+      : t('Continuing from {when}', { when: when(picked.savedAt) }));
   }, 10);
 }
 

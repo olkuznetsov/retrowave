@@ -89,7 +89,7 @@ export async function sha256(bytes) {
 
 async function api(user, path, init = {}) {
   const token = await user.getIdToken();
-  const res = await fetch(`${API}/${/^(cards|library)(\/|$)/.test(path) ? '' : 'saves/'}${path}`, {
+  const res = await fetch(`${API}/${/^(cards|library|shares)(\/|$)/.test(path) ? '' : 'saves/'}${path}`, {
     ...init,
     headers: { ...init.headers, Authorization: `Bearer ${token}` },
   });
@@ -169,4 +169,32 @@ export async function putCloudLibraryEntry(user, entry) {
 
 export async function deleteCloudLibraryEntry(user, consoleId, gameId) {
   await api(user, `library/${consoleId}/${gameId}`, { method: 'DELETE' });
+}
+
+// ---------- "play from my spot": a link to one of the player's cloud saves ----------
+
+/** @returns {Promise<{id: string, expiresAt: string}>} the copy lives 30 days */
+export async function shareCloudSave(user, consoleId, gameId, saveId) {
+  return (await api(user, 'shares', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ console: consoleId, game: gameId, save: saveId }),
+  })).json();
+}
+
+/** Anyone with the link — no sign-in. @returns {Promise<{state: Uint8Array, savedAt: number|null}>} state gzipped */
+export async function fetchSharedSave(consoleId, gameId, id) {
+  const res = await fetch(`${API}/shares/${encodeURIComponent(id)}?console=${consoleId}&game=${gameId}`);
+  if (!res.ok) throw new Error(res.status === 404 ? 'expired' : `HTTP ${res.status}`);
+  const savedAt = Number(res.headers.get('X-Saved-At')) || null;
+  return { state: new Uint8Array(await res.arrayBuffer()), savedAt };
+}
+
+/** The address to give out: the workers.dev mirror (pages.dev is blocked by some Ukrainian ISPs) */
+export function shareUrl(consoleId, gameId, id) {
+  const host = typeof location === 'undefined' ? '' : location.hostname;
+  const origin = /(^|\.)retrowave\.(pages\.dev|askuznetsov6996\.workers\.dev)$/.test(host)
+    ? 'https://retrowave.askuznetsov6996.workers.dev'
+    : location.origin;
+  return `${origin}/play/${consoleId}/${gameId}?share=${id}`;
 }

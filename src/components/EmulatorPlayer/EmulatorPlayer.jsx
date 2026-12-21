@@ -14,6 +14,7 @@ export default function EmulatorPlayer({ game, consoleData, onExit }) {
   // cross-origin isolation can't reach an iframe inside the normal, non-isolated site page
   const fullPage = isMobile || Boolean(consoleData.threads);
   const startState = searchParams.get('state'); // a save picked on the game page
+  const shareId = searchParams.get('share'); // "play from my spot" — someone's shared save
   const [gamepadCount, setGamepadCount] = useState(countPads);
   // Controls help: opens by itself the first time someone plays on this browser, then via the ? button
   const [helpOpen, setHelpOpen] = useState(() => {
@@ -75,13 +76,14 @@ export default function EmulatorPlayer({ game, consoleData, onExit }) {
       params.set('name', game.title);
       params.set('game', game.id);
       if (startState) params.set('state', startState);
+      if (shareId) params.set('share', shareId);
     }
     if (consoleData.bios) {
       const R2_BASE = import.meta.env.VITE_R2_PUBLIC_URL || '';
       params.set('bios', `${R2_BASE}/bios/${consoleData.bios}`);
     }
     return `/emulator.html?${params.toString()}`;
-  }, [consoleData.id, consoleData.core, consoleData.bios, consoleData.name, consoleData.extensions, game.own, game.id, game.rom, game.title, startState, searchParams]);
+  }, [consoleData.id, consoleData.core, consoleData.bios, consoleData.name, consoleData.extensions, game.own, game.id, game.rom, game.title, startState, shareId, searchParams]);
 
   // On mobile: navigate directly to emulator.html (avoids iOS WebGL-in-iframe block)
   useEffect(() => {

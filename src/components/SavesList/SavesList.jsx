@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSaveStates } from '../../hooks/useSaveStates';
+import { useAuth } from '../../hooks/useAuth';
+import { shareCloudSave, shareUrl } from '../../lib/saves';
+import { getGame } from '../../data/consoles';
 import styles from './SavesList.module.css';
 import { t, lang } from '../../i18n';
 
@@ -10,6 +13,30 @@ export default function SavesList({ consoleId, gameId }) {
   const navigate = useNavigate();
   const { saves, loading, cloudError, signedIn, removeCloudSave } = useSaveStates(consoleId, gameId);
   const [deleting, setDeleting] = useState(null);
+  const { user } = useAuth();
+  const [sharing, setSharing] = useState(null);
+  const [shared, setShared] = useState(null); // { id, url, copied }
+
+  // "Play from my spot": a link that starts this game from this save, for anyone, for 30 days
+  const share = async (saveId) => {
+    setSharing(saveId);
+    try {
+      const { id } = await shareCloudSave(user, consoleId, gameId, saveId);
+      const url = shareUrl(consoleId, gameId, id);
+      const title = getGame(consoleId, gameId)?.title || 'RetroWave';
+      let copied = false;
+      if (navigator.share && /iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
+        await navigator.share({ title, text: t('Play {title} from my spot', { title }), url }).catch(() => {});
+      } else {
+        copied = await navigator.clipboard?.writeText(url).then(() => true, () => false);
+      }
+      setShared({ id: saveId, url, copied });
+    } catch (err) {
+      window.alert(`${t('Could not create the link:')} ${err.message}`);
+    } finally {
+      setSharing(null);
+    }
+  };
 
   const play = (id) => navigate(`/play/${consoleId}/${gameId}?state=${id}`);
 
@@ -57,6 +84,24 @@ export default function SavesList({ consoleId, gameId }) {
                   <button
                     type="button"
                     className={styles.deleteBtn}
+                    onClick={() => share(save.id)}
+                    disabled={sharing === save.id}
+                    title={t('Share: a friend plays from this spot')}
+                    aria-label={t('Share: a friend plays from this spot')}
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <circle cx="18" cy="5" r="3" />
+                      <circle cx="6" cy="12" r="3" />
+                      <circle cx="18" cy="19" r="3" />
+                      <line x1="8.6" y1="13.5" x2="15.4" y2="17.5" />
+                      <line x1="15.4" y1="6.5" x2="8.6" y2="10.5" />
+                    </svg>
+                  </button>
+                )}
+                {save.where === 'cloud' && (
+                  <button
+                    type="button"
+                    className={styles.deleteBtn}
                     onClick={() => remove(save.id)}
                     disabled={deleting === save.id}
                     title={t('Delete save')}
@@ -69,6 +114,19 @@ export default function SavesList({ consoleId, gameId }) {
                   </button>
                 )}
               </div>
+              {shared?.id === save.id && (
+                <p className={styles.shareNote}>
+                  {shared.copied ? t('Link copied.') : t('Your link:')}{' '}
+                  <input
+                    className={styles.shareUrl}
+                    value={shared.url}
+                    readOnly
+                    onFocus={(e) => e.target.select()}
+                    aria-label={t('Link to this save')}
+                  />
+                  {' '}{t('Whoever opens it starts the game right here. Works for 30 days.')}
+                </p>
+              )}
             </li>
           ))}
         </ul>

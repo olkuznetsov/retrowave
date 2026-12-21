@@ -16,6 +16,11 @@
 //                                               no auth, no cookies; stored without IP or account (R8.1)
 //   GET    /stats?days=30                     → aggregates — admins only (Firebase uid in the ADMIN_UIDS secret)
 //
+//   POST   /shares                            ← { console, game, save } (one of the caller's cloud saves) → { id, expiresAt }
+//   GET    /shares/:id?console=&game=         → state bytes — NO sign-in: anyone with the link ("play from my spot")
+//                                               Copies live under shares/ — an R2 lifecycle rule deletes them after
+//                                               SHARE_DAYS; at most MAX_SHARES live links per account.
+//
 //   GET    /library                           → the player's own games ("My games"), newest first
 //   PUT    /library/:console/:game            ← JSON entry (metadata only — ROM files never leave the device)
 //   DELETE /library/:console/:game
@@ -35,6 +40,9 @@ const ID = /^[a-z0-9-]{1,64}$/;
 const SAVE_ID = /^\d{13}$/;
 const MAX_CARD_BYTES = 4 * 1024 * 1024;
 const HASH = /^[0-9a-f]{64}$/;
+const SHARE_DAYS = 30; // must match the bucket's lifecycle rule on shares/ (see CLAUDE.md)
+const MAX_SHARES = 50;
+const SHARE_ID = /^[a-z0-9]{12}$/;
 const JWKS_URL = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
 
 export default {
@@ -59,6 +67,7 @@ async function route(request, env) {
   if (parts[0] === 'health') return json({ ok: true });
   if (parts[0] === 'cards') return routeCards(request, env, parts);
   if (parts[0] === 'library') return routeLibrary(request, env, parts);
+  if (parts[0] === 'shares') return routeShares(request, env, parts, url);
   if (parts[0] === 'event' && parts.length === 1 && request.method === 'POST') return recordEvent(request, env);
   if (parts[0] === 'stats' && parts.length === 1 && request.method === 'GET') return statsSummary(request, env, url);
   if (parts[0] !== 'saves' || parts.length < 3 || parts.length > 5) throw new HttpError(404, 'Not found');
@@ -82,6 +91,67 @@ async function route(request, env) {
     return json({ ok: true });
   }
   throw new HttpError(405, 'Method not allowed');
+}
+
+// ---------- shared saves ("play from my spot") ----------
+
+async function routeShares(request, env, parts, url) {
+  if (parts.length === 1 && request.method === 'POST') return createShare(request, env);
+  if (parts.length === 2 && request.method === 'GET') {
+    const id = parts[1];
+    if (!SHARE_ID.test(id)) throw new HttpError(404, 'Not found');
+    await limit(env.READ_LIMITER, `ip:${request.headers.get('CF-Connecting-IP') || 'unknown'}`);
+    const obj = await env.SAVES.get(`shares/${id}.state`);
+    const meta = obj?.customMetadata || {};
+    const age = Date.now() - Number(meta.created || 0);
+    // A link only opens its own game (no PS1 state into a NES core), and never after its time is up
+    if (!obj || meta.console !== url.searchParams.get('console') || meta.game !== url.searchParams.get('game')
+      || age > SHARE_DAYS * 86400000) {
+      throw new HttpError(404, 'This link has expired or does not exist');
+    }
+    return new Response(obj.body, {
+      headers: {
+        'Content-Type': 'application/octet-stream',
+        'Cache-Control': 'public, max-age=3600',
+        'X-Saved-At': meta.savedAt || meta.savedat || '',
+        'Access-Control-Expose-Headers': 'X-Saved-At',
+      },
+    });
+  }
+  throw new HttpError(405, 'Method not allowed');
+}
+
+async function createShare(request, env) {
+  const uid = await verifyFirebaseToken(request, env);
+  await limit(env.WRITE_LIMITER, uid);
+  const body = await request.json().catch(() => ({}));
+  const { console: consoleId, game: gameId, save: saveId } = body;
+  if (!ID.test(consoleId || '') || !ID.test(gameId || '')) throw new HttpError(400, 'Bad game id');
+  if (!SAVE_ID.test(saveId || '')) throw new HttpError(400, 'Bad save id');
+
+  // Live links of this account: index markers share-index/<uid>/<id> (same lifecycle rule as the copies)
+  const live = await env.SAVES.list({ prefix: `share-index/${uid}/`, include: ['customMetadata'] });
+  const now = Date.now();
+  const current = live.objects.filter(o => now - Number(o.customMetadata?.created || 0) < SHARE_DAYS * 86400000);
+  if (current.length >= MAX_SHARES) throw new HttpError(429, `You already have ${MAX_SHARES} shared links — older ones expire after ${SHARE_DAYS} days`);
+
+  const source = await env.SAVES.get(`${uid}/${consoleId}/${gameId}/${saveId}.state`);
+  if (!source) throw new HttpError(404, 'Save not found');
+  const id = shareId();
+  const meta = { console: consoleId, game: gameId, uid, created: String(now), savedAt: saveId };
+  await env.SAVES.put(`shares/${id}.state`, source.body, {
+    httpMetadata: { contentType: 'application/octet-stream' },
+    customMetadata: meta,
+  });
+  await env.SAVES.put(`share-index/${uid}/${id}`, '', { customMetadata: meta });
+  return json({ id, expiresAt: new Date(now + SHARE_DAYS * 86400000).toISOString() }, 201);
+}
+
+// 12 characters from 36 — about 62 bits, not guessable
+function shareId() {
+  const abc = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  const bytes = crypto.getRandomValues(new Uint8Array(12));
+  return Array.from(bytes, b => abc[b % 36]).join('');
 }
 
 // ---------- anonymous stats ----------
