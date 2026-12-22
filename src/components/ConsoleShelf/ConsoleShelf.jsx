@@ -14,7 +14,11 @@ export default function ConsoleShelf() {
   const item = (c, i, big) => (
     <li key={c.id}>
       <Link to={`/console/${c.id}`} className={styles.item}>
-        <img src={c.image} alt="" width="480" height="360" loading={big && i < 4 ? 'eager' : 'lazy'} />
+        <img
+          src={c.image.replace('.webp', '-s.webp')}
+          srcSet={`${c.image.replace('.webp', '-s.webp')} 240w, ${c.image} 480w`}
+          sizes={big ? '(max-width: 900px) 46vw, 250px' : '120px'}
+          alt="" width="480" height="360" loading={big && i < 4 ? 'eager' : 'lazy'} />
         <span className={styles.name}>{big ? c.name : c.shortName}</span>
         {big && <span className={styles.meta}>{c.year} · <b>{count(c.games, 'game')}</b></span>}
       </Link>

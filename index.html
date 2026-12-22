@@ -34,6 +34,9 @@
   </head>
   <body>
     <div id="root"></div>
+    <!-- Home page: the banner is on screen before the app has loaded (React then draws the real one in the same place) -->
+    <style>.boot{box-sizing:border-box;width:calc(100% - 48px);max-width:1052px;margin:88px auto 0;aspect-ratio:5/2;border-radius:16px;overflow:hidden;background:#120a22}.boot img{display:block;width:100%;height:100%;object-fit:cover}@media(max-width:900px){.boot{margin-top:128px}}@media(max-width:700px){.boot{width:calc(100% - 32px);margin-top:120px;aspect-ratio:4/3.4}}</style>
+    <script>if(location.pathname==='/')document.getElementById('root').innerHTML='<div class="boot"><picture><source media="(max-width: 700px)" srcset="/room3d/hero-s.webp"><img src="/room3d/hero.webp" alt="" fetchpriority="high"></picture></div>'</script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
