@@ -215,3 +215,10 @@ See `ROADMAP.md` — the source of truth for work (audit of 12.12.2026, tasks R1
 - NDS (melonds) and Saturn (yabause) cores are heavy and slow to load.
 - Bundle: pages + auth modal are `lazy()`; vendors split in `vite.config.js` (`react`, `firebase`, `firestore`, `motion`).
   Keep Firestore out of the home page — import it only from code that pages load.
+
+## The 3D room
+`/room` — page `src/pages/RoomPage.jsx`, engine `src/room/` (plain WebGL2, no library), modelling + light baking in C++ in
+`room/` (read `room/README.md`). Assets: `public/room3d/` (not `public/room/`: that path is the page). `room/bake.sh 2048 44 128`
+after any change to `room/src/scene.hpp`; it uses half the cores — don't raise that while other sessions work, the Mac went
+down once. Console pictures: `room/icons.sh`. Banner / OG card: `node room/hero.mjs`. The palette lives in
+`src/styles/theme.css` (`--ffx-*` names are from the first, blue theme). In `src/room/**` a variable may be called `t`.

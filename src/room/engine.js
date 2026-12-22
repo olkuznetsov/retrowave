@@ -121,7 +121,7 @@ export async function createRoom(canvas, { onProgress, onHover, onPick, quality,
   for (const [k, v] of [['lo', mm(meta.lo)], ['ext', mm(V.sub(meta.hi, meta.lo))], ['catPos', byName.cat.pos]]) { gl.useProgram(P.depth); gl.uniform3fv(U.depth[k], v); } gl.uniform1i(U.depth.catId, id.cat); gl.uniform1i(U.depth.tailId, id.tail);
 
   // ---------- size-dependent targets ----------
-  let W = 0; let H = 0; let ms = null; let res = null; let mips = []; let scale = small ? 0.8 : 1; let samples = Math.min(small ? 2 : 4, gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES)?.[0] || 0);
+  let W = 0; let H = 0; let ms = null; let res = null; let mips = []; const full = small ? 0.8 : 1; let scale = full; let samples = Math.min(small ? 2 : 4, gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES)?.[0] || 0);
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, small ? 1.5 : 1.6) * scale; const w = Math.max(2, Math.round(canvas.clientWidth * dpr)); const h = Math.max(2, Math.round(canvas.clientHeight * dpr)); if (w === W && h === H) return; W = w; H = h; canvas.width = w; canvas.height = h;
     if (ms) { gl.deleteFramebuffer(ms.f); gl.deleteRenderbuffer(ms.c); gl.deleteRenderbuffer(ms.d); [res, ...mips].forEach((x) => { gl.deleteFramebuffer(x.f); gl.deleteTexture(x.t); }); }
@@ -136,7 +136,7 @@ export async function createRoom(canvas, { onProgress, onHover, onPick, quality,
     eye: [0.0, 1.32, 2.35], target: [0, 1.02, -1.6], fov: 48, eyeT: null, targetT: null, fovT: 48, k: 1.6, mx: 0, my: 0, px: 0, py: 0, par: 1, parT: 1, zoom: 0, zoomT: 0, li: 0, run: true, flick: 0,
   };
   const hue = (h, s = 1) => { const f = (n) => { const k = (n + h * 6) % 6; return 1 - s * Math.max(0, Math.min(1, Math.min(k, 4 - k))); }; return [f(5), f(3), f(1)]; };
-  const stats = { ms: 0, frames: 0, slow: 0 };
+  const stats = { ms: 0, frames: 0, next: 0, wait: 6, tried: false };
 
   function camera(dt) {
     const a = 1 - Math.exp(-dt * st.k); const asp = W / H; const portrait = clamp((1.25 - asp) / 0.8, 0, 1);
@@ -153,8 +153,13 @@ export async function createRoom(canvas, { onProgress, onHover, onPick, quality,
     if (!st.run) return; requestAnimationFrame(frame);
     if (document.hidden) { st.last = now; return; }
     const dt = Math.min(0.1, (now - (st.last || now)) / 1000); st.last = now; st.time += dt; draw(dt);
-    // hold the frame rate: trade resolution, not smoothness
-    stats.ms += (dt * 1000 - stats.ms) * 0.05; if (++stats.frames > 90 && !st.locked) { if (stats.ms > 21 && samples > 2) { samples = 2; W = 0; stats.frames = 30; } else if (stats.ms > 21 && scale > 0.45) { scale *= 0.88; stats.frames = 20; stats.ms = 17; } }
+    // hold the frame rate: trade resolution, not smoothness — and win it back when there is room (each failed try waits longer)
+    stats.ms += (dt * 1000 - stats.ms) * 0.05;
+    if (st.locked || ++stats.frames < 90) return;
+    if (stats.ms > 21 && (samples > 2 || scale > 0.45)) {
+      if (samples > 2) { samples = 2; W = 0; } else scale = Math.max(0.45, scale * 0.88);
+      if (stats.tried) stats.wait = Math.min(120, stats.wait * 2); stats.tried = false; stats.next = st.time + stats.wait; stats.frames = 30; stats.ms = 17;
+    } else if (stats.ms < 17.6 && scale < full && st.time > stats.next) { scale = Math.min(full, scale * 1.13); stats.tried = true; stats.next = st.time + 4; stats.frames = 30; }
   }
   function draw(dt) {
     resize(); const t = st.time; const ease = (k, v, s) => { st[k] += (v - st[k]) * (1 - Math.exp(-dt * s)); };
@@ -206,7 +211,7 @@ export async function createRoom(canvas, { onProgress, onHover, onPick, quality,
 
   const VIEWS = {
     intro: { eye: [0.55, 1.42, 2.4], target: [0, 1.05, -1.6], fov: 52, k: 9 }, sofa: { eye: [0, 1.24, 2.2], target: [0, 1.06, -1.6], fov: 47, k: 1.5 }, tv: { eye: [0, 0.93, -0.02], target: [0, 0.885, -1.5], fov: 34, k: 1.9, par: 0.35, ev: 2.2 },
-    play: { eye: [0, 1.02, 1.05], target: [0, 0.93, -1.5], fov: 34, k: 1.7, par: 0.5, ev: 2.4 }, arcade: { eye: [1.255, 1.36, -0.345], target: [1.82, 1.19, -1.075], fov: 40, k: 2, par: 0.4, ev: 2.7 }, window: { eye: [-0.75, 1.45, -0.35], target: [-2.5, 1.5, -0.72], fov: 46, k: 1.6, par: 0.8, ev: 3.2 }, cinema: { eye: [-0.95, 0.98, 1.1], target: [0.12, 0.86, -1.5], fov: 40, k: 1.6, par: 0.6 },
+    play: { eye: [0, 0.99, 0.62], target: [0, 0.925, -1.5], fov: 34, k: 1.7, par: 0.5, ev: 2.4 }, arcade: { eye: [1.255, 1.36, -0.345], target: [1.82, 1.19, -1.075], fov: 40, k: 2, par: 0.4, ev: 2.7 }, window: { eye: [-0.75, 1.45, -0.35], target: [-2.5, 1.5, -0.72], fov: 46, k: 1.6, par: 0.8, ev: 3.2 }, cinema: { eye: [-0.95, 0.98, 1.1], target: [0.12, 0.86, -1.5], fov: 40, k: 1.6, par: 0.6 },
   };
   function fly(name, over) { let v = VIEWS[name]; if (!v) { const o = byName[name]; const c = V.mul(V.add(o.lo, o.hi), 0.5); const size = Math.max(o.hi[0] - o.lo[0], (o.hi[1] - o.lo[1]) * 1.25); const d = size * (name === 'arcade' ? 1.25 : 2.35) + 0.14; const side = clamp(-c[0] * 0.55, -0.5, 0.5); const dir = V.norm([side, name.startsWith('gb') ? 0.12 : name === 'arcade' ? 0.12 : 0.62, 1]); v = { eye: V.add(c, V.mul(dir, d)), target: V.add(c, [size * (W > H ? 0.42 : 0), W > H ? 0 : -size * 0.55, 0]), fov: 38, k: 2.3, par: 0.5, ev: name === 'arcade' ? 2.8 : name === 'lava' ? 2.4 : name.startsWith('gb') ? 3.4 : 4.4 }; } v = { ...v, ...over }; st.eyeT = v.eye; st.targetT = v.target; st.fovT = v.fov; st.k = v.k; st.parT = v.par ?? 1; st.evT = v.ev ?? 2.6; st.zoomT = 0; if (v.cut) { st.eye = v.eye; st.target = v.target; st.fov = v.fov; st.par = st.parT; st.ev = st.evT; } }
 
