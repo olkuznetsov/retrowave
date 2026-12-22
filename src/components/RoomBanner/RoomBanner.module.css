@@ -1,0 +1,25 @@
+.banner {
+  position: relative;
+  display: block;
+  width: calc(100% - 2 * var(--space-lg));
+  max-width: 1100px;
+  margin: var(--space-lg) auto 0;
+  aspect-ratio: 5 / 2;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #120a22;
+  color: #fff;
+  text-decoration: none;
+}
+.banner img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 1.4s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.banner:hover img { transform: scale(1.035); }
+.banner:focus-visible { outline: 3px solid #ffd38a; outline-offset: 3px; }
+/* The text sits on the dark floor of the picture */
+.text { position: absolute; left: 0; right: 0; bottom: 0; padding: 72px var(--space-lg) var(--space-md); display: flex; flex-direction: column; gap: 2px; background: linear-gradient(transparent, rgba(8, 4, 18, 0.88)); }
+.text b { font-family: var(--font-heading); font-size: clamp(1.5rem, 3.4vw, 2.3rem); font-weight: 700; line-height: 1.1; }
+.text span { max-width: 60ch; font-size: 0.98rem; color: rgba(255, 240, 252, 0.86); }
+@media (max-width: 700px) {
+  .banner { width: calc(100% - 2 * var(--space-md)); margin-top: var(--space-md); aspect-ratio: 4 / 3.4; }
+  .text { padding: 64px var(--space-md) var(--space-md); }
+}
+@media (prefers-reduced-motion: reduce) { .banner img { transition: none; } }

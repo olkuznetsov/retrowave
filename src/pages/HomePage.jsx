@@ -1,6 +1,7 @@
-import ConsoleCarousel from '../components/ConsoleCarousel/ConsoleCarousel';
+import ConsoleShelf from '../components/ConsoleShelf/ConsoleShelf';
 import MyGames from '../components/MyGames/MyGames';
 import FeaturedGames from '../components/FeaturedGames/FeaturedGames';
+import RoomBanner from '../components/RoomBanner/RoomBanner';
 import GameOfTheDay from '../components/GameOfTheDay/GameOfTheDay';
 import { t, lang } from '../i18n';
 
@@ -14,7 +15,8 @@ const footer = {
 export default function HomePage() {
   return (
     <>
-      <ConsoleCarousel />
+      <RoomBanner />
+      <ConsoleShelf />
       <MyGames limit={6} />
       <GameOfTheDay />
       <FeaturedGames />

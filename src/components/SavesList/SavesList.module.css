@@ -42,7 +42,7 @@
   align-items: center;
   gap: var(--space-md);
   padding: var(--space-sm);
-  border: 1px solid rgba(110, 203, 245, 0.15);
+  border: 1px solid rgba(255, 140, 200, 0.15);
   border-radius: var(--radius-sm);
   background: var(--panel-bg-light);
 }
@@ -96,8 +96,8 @@
 .deleteBtn {
   font-family: var(--font-heading);
   color: var(--text-primary);
-  background: rgba(110, 203, 245, 0.1);
-  border: 1px solid rgba(110, 203, 245, 0.3);
+  background: rgba(255, 140, 200, 0.1);
+  border: 1px solid rgba(255, 140, 200, 0.3);
   border-radius: var(--radius-sm);
   cursor: pointer;
   transition: background var(--transition-fast), border-color var(--transition-fast);
@@ -116,8 +116,8 @@
 }
 
 .continueBtn:hover {
-  background: rgba(46, 139, 87, 0.35);
-  border-color: #2e8b57;
+  background: rgba(255, 111, 176, 0.28);
+  border-color: #ff8cc8;
 }
 
 .deleteBtn:hover:not(:disabled) {
@@ -142,9 +142,9 @@
   width: 100%;
   margin: 4px 0;
   padding: 4px 8px;
-  border: 1px solid rgba(110, 203, 245, 0.3);
+  border: 1px solid rgba(255, 140, 200, 0.3);
   border-radius: var(--radius-sm);
-  background: rgba(10, 22, 40, 0.6);
+  background: rgba(17, 10, 32, 0.6);
   color: var(--text-primary);
   font-size: 0.8rem;
 }

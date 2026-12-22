@@ -1,7 +1,6 @@
 import { lazy, Suspense, useEffect, useRef } from 'react';
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { track } from './lib/track';
-import { AnimatePresence } from 'framer-motion';
 import { AuthProvider } from './context/AuthContext';
 import { MusicProvider } from './context/MusicContext';
 import Layout from './components/Layout/Layout';
@@ -11,6 +10,7 @@ import HomePage from './pages/HomePage';
 const ConsolePage = lazy(() => import('./pages/ConsolePage'));
 const PlayPage = lazy(() => import('./pages/PlayPage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
+const RoomPage = lazy(() => import('./pages/RoomPage'));
 const StatsPage = lazy(() => import('./pages/StatsPage'));
 
 // One anonymous "view" per page (path only — query strings can hold file names); the referrer on the first one
@@ -30,7 +30,6 @@ export default function App() {
       <PageViews />
       <AuthProvider>
         <MusicProvider>
-          <AnimatePresence mode="wait">
             <Suspense fallback={null}>
             <Routes>
               <Route element={<Layout />}>
@@ -40,11 +39,11 @@ export default function App() {
                 <Route path="/profile" element={<ProfilePage />} />
                 <Route path="/stats" element={<StatsPage />} />
               </Route>
+              <Route path="/room" element={<RoomPage />} />
               {/* PlayPage renders fullscreen without Layout */}
               <Route path="/play/:consoleId/:gameId" element={<PlayPage />} />
             </Routes>
             </Suspense>
-          </AnimatePresence>
         </MusicProvider>
       </AuthProvider>
     </BrowserRouter>

@@ -40,7 +40,7 @@
 
 .backBtn:hover {
   color: var(--ffx-glow) !important;
-  background: rgba(110, 203, 245, 0.05);
+  background: rgba(255, 140, 200, 0.05);
 }
 
 .headerInfo {
@@ -174,8 +174,9 @@
   margin-top: var(--space-sm);
   font-size: 1.1rem;
   padding: 14px 36px;
-  background: linear-gradient(135deg, #1a6b3c, #2e8b57);
-  border-color: rgba(46, 139, 87, 0.5);
+  background: #ff6fb0;
+  color: #2a0719;
+  border-color: #ff6fb0;
 }
 
 @media (max-width: 768px) {

@@ -1,6 +1,6 @@
 // Link previews per game/console. Crawlers (Telegram, Threads, X…) don't run JavaScript, so the SPA's index.html
 // gets its <title> and Open Graph tags rewritten at the edge for /console/<console>[/<game>] and /play/<console>/<game>.
-// Used by the Pages Functions (functions/console, functions/play) and the workers.dev mirror (edge/mirror-worker.js).
+// Used by the Pages Functions (functions/console, functions/play, functions/room) and the workers.dev mirror (edge/mirror-worker.js).
 import { getConsole } from '../src/data/consoles.js';
 
 const CANONICAL = 'https://retrowave.askuznetsov6996.workers.dev'; // see edge/sitemap.js
@@ -21,6 +21,18 @@ export async function loadCatalog() {
 const abs = (path) => (!path ? null : /^https?:\/\//.test(path) ? path : `${R2}/${path}`);
 
 export async function metaFor(url) {
+  if (/^\/room\/?$/.test(url.pathname)) {
+    return {
+      title: 'The 3D room — play retro games on a CRT TV · RetroWave',
+      ogTitle: 'RetroWave: the room',
+      description: 'A night room with retro consoles, a CRT TV and a cat asleep on it. Pick a console: the game runs on the TV and its light fills the room. In your browser, nothing to install.',
+      image: `${url.origin}/room3d/og.jpg`,
+      imageWide: true,
+      imageAlt: 'A dark room lit by a neon sign, a CRT TV and an arcade machine',
+      url: `${url.origin}/room`,
+      canonical: `${CANONICAL}/room`,
+    };
+  }
   const m = ROUTE.exec(url.pathname);
   if (!m) return null;
   const [, , consoleId, gameId] = m;

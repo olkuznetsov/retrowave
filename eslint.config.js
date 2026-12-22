@@ -24,14 +24,18 @@ export default defineConfig([
       },
     },
     rules: {
-      // `motion` is used only as <motion.div> — core no-unused-vars can't see JSX member use
-      'no-unused-vars': ['error', { varsIgnorePattern: '^([A-Z_]|motion$)' }],
+      'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
       // t() is the translator (src/i18n.js) — a local `t` would silently break every string after it
       'no-restricted-syntax': ['error', { selector: "VariableDeclarator[id.name='t'], ArrowFunctionExpression > Identifier.params[name='t']", message: 'Do not name a variable `t` — it shadows the translator t() from src/i18n.js' }],
     },
   },
   {
-    files: ['scripts/**/*.mjs', 'tests/**/*.mjs'],
+    // The 3D engine has no translated text; there `t` is a texture, a target or the time
+    files: ['src/room/**/*.js'],
+    rules: { 'no-restricted-syntax': 'off' },
+  },
+  {
+    files: ['scripts/**/*.mjs', 'tests/**/*.mjs', 'room/*.mjs'],
     languageOptions: { globals: globals.node },
   },
   {

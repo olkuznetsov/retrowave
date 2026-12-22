@@ -3,12 +3,11 @@
    ============================================ */
 
 /* Fonts are bundled with the site (@fontsource, SIL OFL) — no render-blocking request to Google, and Google
-   doesn't see our visitors. Weights in use: Rajdhani 400–700 (headings), Inter 400–600 (body, with Cyrillic),
+   doesn't see our visitors. Weights in use: Exo 2 500–700 (headings; it has Cyrillic — Rajdhani, used before, fell back to Arial in Ukrainian), Inter 400–600 (body),
    Orbitron 400/500/700 (logo, accents). Each file only downloads for the scripts a page actually shows. */
-@import '@fontsource/rajdhani/400.css';
-@import '@fontsource/rajdhani/500.css';
-@import '@fontsource/rajdhani/600.css';
-@import '@fontsource/rajdhani/700.css';
+@import '@fontsource/exo-2/500.css';
+@import '@fontsource/exo-2/600.css';
+@import '@fontsource/exo-2/700.css';
 @import '@fontsource/inter/400.css';
 @import '@fontsource/inter/500.css';
 @import '@fontsource/inter/600.css';
@@ -17,35 +16,35 @@
 @import '@fontsource/orbitron/700.css';
 
 :root {
-  /* ── FFX Blues ── */
-  --ffx-deep:       #0a1628;
-  --ffx-ocean:      #0d2847;
-  --ffx-mid-blue:   #1a4a7a;
-  --ffx-teal:       #4e818e;
-  --ffx-sky:        #5499b5;
-  --ffx-light:      #9fc8f2;
-  --ffx-ice:        #cedade;
-  --ffx-glow:       #6ecbf5;
-  --ffx-aqua:       #00d4ff;
+  /* ── Night room: violet dark, neon pink, lamp amber — the same light as in /room (names kept from the first, blue theme) ── */
+  --ffx-deep:       #0d0819;
+  --ffx-ocean:      #1b1033;
+  --ffx-mid-blue:   #57286b;
+  --ffx-teal:       #a8447f;
+  --ffx-sky:        #cf97c4;
+  --ffx-light:      #e3c6ea;
+  --ffx-ice:        #f2e4f1;
+  --ffx-glow:       #ff8cc8;
+  --ffx-aqua:       #ffb35c;
   --ffx-purple:     #3a2d6e;
 
   /* ── Transparency Panels ── */
-  --panel-bg:       rgba(10, 22, 40, 0.75);
-  --panel-bg-light: rgba(10, 22, 40, 0.5);
-  --panel-border:   rgba(110, 203, 245, 0.3);
-  --panel-glow:     0 0 20px rgba(110, 203, 245, 0.15);
-  --panel-glow-strong: 0 0 40px rgba(110, 203, 245, 0.25);
+  --panel-bg:       rgba(17, 10, 32, 0.75);
+  --panel-bg-light: rgba(17, 10, 32, 0.5);
+  --panel-border:   rgba(255, 140, 200, 0.3);
+  --panel-glow:     0 0 20px rgba(255, 140, 200, 0.15);
+  --panel-glow-strong: 0 0 40px rgba(255, 140, 200, 0.25);
 
   /* ── Text Colors ── */
-  --text-primary:   #e8f4fd;
-  --text-secondary: #9fc8f2;
-  --text-muted:     rgba(206, 218, 222, 0.6);
-  --text-glow:      0 0 10px rgba(110, 203, 245, 0.5);
+  --text-primary:   #fbf2fc;
+  --text-secondary: #dcc3e4;
+  --text-muted:     rgba(228, 212, 232, 0.66);
+  --text-glow:      0 0 10px rgba(255, 140, 200, 0.5);
 
   /* ── Typography ── */
-  --font-heading:   'Rajdhani', 'Orbitron', sans-serif;
+  --font-heading:   'Exo 2', 'Orbitron', sans-serif;
   --font-body:      'Inter', 'Segoe UI', system-ui, sans-serif;
-  --font-accent:    'Orbitron', 'Rajdhani', sans-serif;
+  --font-accent:    'Orbitron', 'Exo 2', sans-serif;
 
   /* ── Spacing ── */
   --space-xs:       4px;

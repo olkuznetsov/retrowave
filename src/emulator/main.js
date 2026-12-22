@@ -23,6 +23,16 @@ const R2 = 'https://pub-44598954bf774754af38263b7890873b.r2.dev';
 const LOADER_URL = `${R2}/emulatorjs/loader.js`;
 
 const params = new URLSearchParams(window.location.search);
+
+// On the TV in the 3D room (?tv=1): the room copies this page's canvas every frame, so keep the drawn picture
+// around, and don't render at Retina size — a CRT shows 240 lines anyway
+if (params.get('tv')) {
+  Object.defineProperty(window, 'devicePixelRatio', { get: () => 1 });
+  const getContext = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function patched(type, attrs) {
+    return getContext.call(this, type, /webgl/.test(type) ? { ...attrs, preserveDrawingBuffer: true } : attrs);
+  };
+}
 const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
 const consoleId = params.get('console');
 // "Your own ROM" (?own=1): the player picks a file here; the game id comes from its name and size

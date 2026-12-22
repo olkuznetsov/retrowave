@@ -61,7 +61,7 @@
   bottom: 8px;
   padding: 2px 8px;
   border-radius: 10px;
-  background: rgba(10, 22, 40, 0.85);
+  background: rgba(17, 10, 32, 0.85);
   color: #6fd39a;
   font-family: var(--font-heading);
   font-size: 0.75rem;
@@ -103,9 +103,9 @@
   margin-top: auto;
   padding: 6px 16px;
   border-radius: var(--radius-sm);
-  border: 1px solid rgba(46, 139, 87, 0.6);
-  background: linear-gradient(135deg, #1a6b3c, #2e8b57);
-  color: #fff;
+  border: 1px solid #ff6fb0;
+  background: #ff6fb0;
+  color: #2a0719;
   font-family: var(--font-heading);
   font-weight: 600;
   letter-spacing: 1px;
@@ -113,7 +113,7 @@
 }
 
 .play:hover {
-  box-shadow: 0 0 18px rgba(46, 139, 87, 0.4);
+  box-shadow: 0 0 18px rgba(255, 111, 176, 0.35);
 }
 
 @media (max-width: 600px) {

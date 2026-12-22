@@ -8,7 +8,7 @@
   padding-top: env(safe-area-inset-top);
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
-  background: rgba(10, 22, 40, 0.85);
+  background: rgba(17, 10, 32, 0.85);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border-bottom: 1px solid var(--panel-border);
@@ -134,9 +134,9 @@
 }
 
 .loginBtn:hover {
-  background: rgba(110, 203, 245, 0.1);
+  background: rgba(255, 140, 200, 0.1);
   border-color: var(--ffx-glow);
-  box-shadow: 0 0 15px rgba(110, 203, 245, 0.2);
+  box-shadow: 0 0 15px rgba(255, 140, 200, 0.2);
 }
 
 .logoutBtn {
@@ -166,7 +166,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  background: rgba(10, 22, 40, 0.6);
+  background: rgba(17, 10, 32, 0.6);
   border: 1px solid var(--panel-border);
   border-radius: var(--radius-md);
   padding: 0 12px;
@@ -175,7 +175,7 @@
 
 .searchBox:focus-within {
   border-color: var(--ffx-glow);
-  box-shadow: 0 0 16px rgba(110, 203, 245, 0.15);
+  box-shadow: 0 0 16px rgba(255, 140, 200, 0.15);
 }
 
 .searchIcon {
@@ -219,11 +219,11 @@
   top: calc(100% + 8px);
   left: 0;
   right: 0;
-  background: rgba(10, 22, 40, 0.97);
+  background: rgba(17, 10, 32, 0.97);
   backdrop-filter: blur(20px);
   border: 1px solid var(--panel-border);
   border-radius: var(--radius-md);
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5), 0 0 30px rgba(110, 203, 245, 0.1);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5), 0 0 30px rgba(255, 140, 200, 0.1);
   overflow: hidden;
   z-index: 200;
 }
@@ -236,7 +236,7 @@
   padding: 10px 14px;
   background: none;
   border: none;
-  border-bottom: 1px solid rgba(110, 203, 245, 0.08);
+  border-bottom: 1px solid rgba(255, 140, 200, 0.08);
   cursor: pointer;
   text-align: left;
   transition: background var(--transition-fast);
@@ -247,7 +247,7 @@
 }
 
 .result:hover {
-  background: rgba(110, 203, 245, 0.08);
+  background: rgba(255, 140, 200, 0.08);
 }
 
 .resultCover {
@@ -294,8 +294,8 @@
   font-family: var(--font-accent);
   font-size: 0.65rem;
   color: var(--ffx-glow);
-  background: rgba(110, 203, 245, 0.12);
-  border: 1px solid rgba(110, 203, 245, 0.2);
+  background: rgba(255, 140, 200, 0.12);
+  border: 1px solid rgba(255, 140, 200, 0.2);
   border-radius: var(--radius-xl);
   padding: 2px 8px;
   letter-spacing: 0.5px;
@@ -339,7 +339,7 @@
   display: flex;
   flex-direction: column;
   padding: var(--space-sm) var(--space-md) var(--space-md);
-  background: rgba(10, 22, 40, 0.97);
+  background: rgba(17, 10, 32, 0.97);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border-bottom: 1px solid var(--panel-border);
@@ -354,7 +354,7 @@
   text-transform: uppercase;
   color: var(--text-secondary) !important;
   padding: 12px var(--space-sm);
-  border-bottom: 1px solid rgba(110, 203, 245, 0.08);
+  border-bottom: 1px solid rgba(255, 140, 200, 0.08);
 }
 
 .mobileLink.active {
@@ -448,7 +448,7 @@
 .lang button:hover { color: var(--text-primary); }
 
 .lang .langActive {
-  background: rgba(110, 203, 245, 0.18);
+  background: rgba(255, 140, 200, 0.18);
   color: var(--text-primary);
 }
 

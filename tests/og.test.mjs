@@ -46,6 +46,13 @@ test('canonical address is the workers.dev mirror; the player maps to the game p
   assert.equal((await at('/console/gb/')).canonical, 'https://retrowave.askuznetsov6996.workers.dev/console/gb');
 });
 
+test('the 3D room has its own card', async () => {
+  const m = await metaFor(new URL('https://retrowave.pages.dev/room'));
+  assert.equal(m.canonical, 'https://retrowave.askuznetsov6996.workers.dev/room');
+  assert.match(m.image, /^https:\/\/retrowave\.pages\.dev\/room3d\/og\.jpg$/);
+  assert.equal(await metaFor(new URL('https://retrowave.pages.dev/rooms')), null);
+});
+
 test('sitemap lists home, every console and every catalog game', async () => {
   const { sitemap } = await import('../edge/sitemap.js');
   const xml = await (await sitemap()).text();

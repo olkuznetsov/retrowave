@@ -54,14 +54,14 @@
 }
 
 .gameCard:hover {
-  background: rgba(110, 203, 245, 0.05);
+  background: rgba(255, 140, 200, 0.05);
   border-color: var(--panel-border);
 }
 
 .gameCard.selected {
-  background: rgba(110, 203, 245, 0.1);
+  background: rgba(255, 140, 200, 0.1);
   border-color: var(--ffx-glow);
-  box-shadow: 0 0 12px rgba(110, 203, 245, 0.1);
+  box-shadow: 0 0 12px rgba(255, 140, 200, 0.1);
 }
 
 .gameCover {

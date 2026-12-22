@@ -91,22 +91,23 @@
 }
 
 .play {
-  border: 1px solid rgba(46, 139, 87, 0.6);
-  background: linear-gradient(135deg, #1a6b3c, #2e8b57);
+  border: 1px solid #ff6fb0;
+  background: #ff6fb0;
+  color: #2a0719;
 }
 
 .play:hover {
-  box-shadow: 0 0 18px rgba(46, 139, 87, 0.4);
+  box-shadow: 0 0 18px rgba(255, 111, 176, 0.35);
 }
 
 .lucky {
-  border: 1px solid rgba(110, 203, 245, 0.4);
-  background: rgba(10, 22, 40, 0.6);
+  border: 1px solid rgba(255, 140, 200, 0.4);
+  background: rgba(17, 10, 32, 0.6);
 }
 
 .lucky:hover {
   border-color: var(--ffx-glow, #6ecbf5);
-  box-shadow: 0 0 18px rgba(110, 203, 245, 0.25);
+  box-shadow: 0 0 18px rgba(255, 140, 200, 0.25);
 }
 
 @media (max-width: 700px) {

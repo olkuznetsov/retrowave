@@ -16,7 +16,7 @@
   padding: 4px 12px; border-radius: var(--radius-sm); cursor: pointer;
   background: transparent; color: var(--text-secondary); border: 1px solid var(--panel-border);
 }
-.range .active { background: rgba(110, 203, 245, 0.15); color: var(--text-primary); }
+.range .active { background: rgba(255, 140, 200, 0.15); color: var(--text-primary); }
 
 .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-md); margin-top: var(--space-lg); }
 .tiles div { display: flex; flex-direction: column; padding: var(--space-md); border: 1px solid var(--panel-border); border-radius: var(--radius-md); background: var(--panel-bg-light); }
@@ -34,7 +34,7 @@
 .card h2 { margin-top: 0; }
 .card table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
 .card th { text-align: left; color: var(--text-muted); font-weight: 500; padding: 4px 6px; }
-.card td { padding: 4px 6px; border-top: 1px solid rgba(110, 203, 245, 0.1); color: var(--text-primary); }
+.card td { padding: 4px 6px; border-top: 1px solid rgba(255, 140, 200, 0.1); color: var(--text-primary); }
 .card td:last-child, .card th:last-child { text-align: right; }
 
 @media (max-width: 600px) {

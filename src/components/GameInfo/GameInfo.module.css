@@ -110,8 +110,8 @@
   letter-spacing: 0.5px;
   text-transform: uppercase;
   color: var(--ffx-light);
-  background: rgba(110, 203, 245, 0.1);
-  border: 1px solid rgba(110, 203, 245, 0.2);
+  background: rgba(255, 140, 200, 0.1);
+  border: 1px solid rgba(255, 140, 200, 0.2);
   border-radius: var(--radius-xl);
   padding: 4px 12px;
 }
@@ -131,13 +131,14 @@
   font-size: 1.2rem;
   padding: 16px 40px;
   margin-top: var(--space-md);
-  background: linear-gradient(135deg, #1a6b3c, #2e8b57);
-  border-color: rgba(46, 139, 87, 0.5);
+  background: #ff6fb0;
+  color: #2a0719;
+  border-color: #ff6fb0;
 }
 
 .playBtn:hover {
-  box-shadow: 0 0 30px rgba(46, 139, 87, 0.3);
-  border-color: #2e8b57;
+  box-shadow: 0 0 30px rgba(255, 111, 176, 0.35);
+  border-color: #ff8cc8;
 }
 
 /* Homebrew: author, license, link to the source (GPL games must point to it) */
@@ -166,7 +167,7 @@
   height: 36px;
   padding: 0 8px;
   border-radius: var(--radius-sm);
-  border: 1px solid rgba(110, 203, 245, 0.3);
+  border: 1px solid rgba(255, 140, 200, 0.3);
   background: transparent;
   color: var(--text-secondary);
   font-family: var(--font-heading);

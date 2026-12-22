@@ -14,7 +14,7 @@
   position: relative;
   width: 420px;
   max-width: 90vw;
-  background: rgba(10, 22, 40, 0.92);
+  background: rgba(17, 10, 32, 0.92);
   backdrop-filter: blur(20px);
   border: 1px solid var(--panel-border);
   border-radius: var(--radius-lg);

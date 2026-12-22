@@ -33,7 +33,6 @@ export default defineConfig({
           if (/[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/.test(id)) return 'react';
           if (/[\\/]@?firebase[\\/](firestore|webchannel-wrapper)/.test(id)) return 'firestore';
           if (/[\\/]@?firebase[\\/]/.test(id) || /[\\/](idb|tslib)[\\/]/.test(id)) return 'firebase';
-          if (/[\\/](framer-motion|motion-dom|motion-utils)[\\/]/.test(id)) return 'motion';
           return undefined;
         },
       },

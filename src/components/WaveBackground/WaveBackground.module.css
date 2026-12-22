@@ -10,9 +10,9 @@
   background: linear-gradient(
     180deg,
     var(--ffx-deep) 0%,
-    #091b33 30%,
+    #120a24 30%,
     var(--ffx-ocean) 60%,
-    #0f3460 100%
+    #2b1248 100%
   );
 }
 
@@ -25,7 +25,7 @@
   height: 100%;
   background: radial-gradient(
     ellipse at 50% 0%,
-    rgba(110, 203, 245, 0.08) 0%,
+    rgba(255, 140, 200, 0.08) 0%,
     transparent 60%
   );
   pointer-events: none;
@@ -81,7 +81,7 @@
 .particle {
   position: absolute;
   /* a soft dot without filter: blur(), which forced a repaint of every particle each frame */
-  background: radial-gradient(circle, var(--ffx-glow) 0, rgba(110, 203, 245, 0.4) 45%, transparent 75%);
+  background: radial-gradient(circle, var(--ffx-glow) 0, rgba(255, 140, 200, 0.4) 45%, transparent 75%);
   border-radius: 50%;
   will-change: transform, opacity;
   animation: particleFloat linear infinite;

@@ -68,7 +68,7 @@
   font-family: var(--font-accent);
   font-size: 0.7rem;
   color: var(--ffx-glow);
-  background: rgba(110, 203, 245, 0.15);
+  background: rgba(255, 140, 200, 0.15);
   border-radius: var(--radius-xl);
   padding: 2px 8px;
   letter-spacing: 1px;
@@ -127,7 +127,7 @@
 .mobileSpinner {
   width: 40px;
   height: 40px;
-  border: 3px solid rgba(110, 203, 245, 0.2);
+  border: 3px solid rgba(255, 140, 200, 0.2);
   border-top-color: var(--ffx-light);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;

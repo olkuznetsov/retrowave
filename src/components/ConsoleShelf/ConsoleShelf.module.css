@@ -1,0 +1,21 @@
+.shelf { width: 100%; max-width: 1100px; margin: var(--space-2xl) auto 0; padding: 0 var(--space-lg); }
+.title { margin: 0 0 var(--space-md); font-family: var(--font-heading); font-size: clamp(1.7rem, 4vw, 2.3rem); line-height: 1.1; color: var(--text-primary); }
+.sub { margin: var(--space-2xl) 0 2px; font-family: var(--font-heading); font-size: 1.3rem; color: var(--text-primary); }
+.lead { margin: 0 0 var(--space-md); color: var(--text-muted); }
+.big, .small { display: grid; margin: 0; padding: 0; list-style: none; }
+.big { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-lg) var(--space-md); }
+.small { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: var(--space-md) var(--space-sm); }
+
+.item { display: flex; flex-direction: column; align-items: center; padding-bottom: var(--space-sm); border-radius: 14px; color: inherit; text-align: center; text-decoration: none; }
+/* Each machine stands on a lit ledge */
+.item img { display: block; width: 100%; height: auto; margin-bottom: 8px; border-bottom: 1px solid rgba(255, 140, 200, 0.22); background: radial-gradient(60% 34% at 50% 88%, rgba(255, 110, 185, 0.2), transparent 100%); transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.35s; }
+.item:hover img { transform: translateY(-6px); border-color: rgba(255, 179, 92, 0.75); }
+.item:focus-visible { outline: 2px solid #ffd38a; outline-offset: 2px; }
+.name { font-family: var(--font-heading); font-weight: 600; font-size: 1.14rem; line-height: 1.2; color: var(--text-primary); }
+.meta { font-size: 0.86rem; color: var(--text-muted); }
+.meta b { font-weight: 600; color: #ffb98a; }
+.small .name { font-size: 0.98rem; color: var(--text-secondary); }
+/* seven machines: the second row of three sits centred */
+@media (min-width: 901px) { .big { grid-template-columns: repeat(8, minmax(0, 1fr)); } .big li { grid-column: span 2; } .big li:nth-child(5):nth-last-child(3) { grid-column: 2 / span 2; } }
+@media (max-width: 900px) { .big { grid-template-columns: repeat(2, minmax(0, 1fr)); } .shelf { padding: 0 var(--space-md); margin-top: var(--space-xl); } }
+@media (prefers-reduced-motion: reduce) { .item img { transition: none; } }
