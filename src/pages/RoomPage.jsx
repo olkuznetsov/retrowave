@@ -20,13 +20,15 @@ export default function RoomPage() {
   const canvas = useRef(null); const frame = useRef(null); const room = useRef(null); const label = useRef(null);
   const [progress, setProgress] = useState(0); const [ready, setReady] = useState(false); const [failed, setFailed] = useState(null);
   const [hover, setHover] = useState(null); const [picked, setPicked] = useState(null); const [playing, setPlaying] = useState(null);
-  const [loadingText, setLoadingText] = useState(null); const [lamp, setLamp] = useState(true); const [neon, setNeon] = useState(0); const [rain, setRain] = useState(false); const [view, setView] = useState(0); const [arcade, setArcade] = useState(false); const [hint, setHint] = useState(true);
+  const [loadingText, setLoadingText] = useState(null); const [lamp, setLamp] = useState(true); const [neon, setNeon] = useState(0); const [rain, setRain] = useState(false); const [view, setView] = useState(0); const [arcade, setArcade] = useState(false); const [keys, setKeys] = useState(false); const [hint, setHint] = useState(true);
   const live = useRef({}); // the latest state for handlers that outlive a render
   useEffect(() => { Object.assign(live.current, { playing, picked, view, arcade }); });
 
   const back = useCallback(() => { setPicked(null); room.current?.fly('sofa'); }, []);
   const stop = useCallback(() => { room.current?.setSource(null); sound.duckRain(false); setPlaying(null); setLoadingText(null); room.current?.fly('sofa'); }, []);
-  const nextView = useCallback(() => { const order = ['play', 'tv', 'cinema', 'sofa']; const n = (live.current.view + 1) % order.length; setView(n); room.current?.fly(order[n]); frame.current?.contentWindow?.focus(); }, []);
+  // Keys belong to the game: EmulatorJS listens on its own element, so that is what must have the focus — not just the frame
+  const focusGame = useCallback(() => { const w = frame.current?.contentWindow; w?.focus(); w?.EJS_emulator?.elements?.parent?.focus(); }, []);
+  const nextView = useCallback(() => { const order = ['play', 'tv', 'cinema', 'sofa']; const n = (live.current.view + 1) % order.length; setView(n); room.current?.fly(order[n]); focusGame(); }, [focusGame]);
 
   const pick = useCallback((name) => {
     const r = room.current; if (!r) return; setHint(false);
@@ -100,17 +102,21 @@ export default function RoomPage() {
   // The player runs in a small hidden frame; its picture is what the TV shows, its keys are the game's keys
   useEffect(() => {
     if (!playing) return undefined; const f = frame.current; let started = false;
-    const keys = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); stop(); } else if (e.code === 'KeyC') nextView(); };
-    const onLoad = () => { f.contentWindow.addEventListener('keydown', keys, true); };
+    const onKeys = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); stop(); } else if (e.code === 'KeyC') nextView(); };
+    const onLoad = () => { f.contentWindow.addEventListener('keydown', onKeys, true); };
     f.addEventListener('load', onLoad);
+    // Clicked the room, a button, another window? The next key still reaches the game, and the focus goes back to it
+    const forward = (e) => { const el = f.contentWindow?.EJS_emulator?.elements?.parent; if (!el || e.code === 'Escape' || e.code === 'KeyC' || e.metaKey || e.ctrlKey) return; e.preventDefault(); focusGame(); el.dispatchEvent(new f.contentWindow.KeyboardEvent(e.type, { key: e.key, code: e.code, keyCode: e.keyCode, which: e.keyCode, bubbles: true })); };
+    const refocus = () => setTimeout(focusGame, 0);
+    window.addEventListener('keydown', forward); window.addEventListener('keyup', forward); window.addEventListener('pointerup', refocus); window.addEventListener('focus', refocus);
     const poll = setInterval(() => {
       const w = f.contentWindow; const e = w?.EJS_emulator; if (!e) return;
       if (e.failedToStart) { setLoadingText(t('The game did not start')); clearInterval(poll); return; }
-      if (e.started && !started) { started = true; const c = w.document.querySelector('canvas'); room.current?.setSource(() => c); setLoadingText(null); w.focus(); clearInterval(poll); return; }
+      if (e.started && !started) { started = true; const c = w.document.querySelector('canvas'); room.current?.setSource(() => c); setLoadingText(null); setKeys(true); setTimeout(() => setKeys(false), 12000); focusGame(); clearInterval(poll); return; }
       const text = w.document.querySelector('.ejs_loading_text')?.innerText; if (text) setLoadingText(text);
     }, 150);
-    return () => { clearInterval(poll); f.removeEventListener('load', onLoad); };
-  }, [playing, stop, nextView]);
+    return () => { clearInterval(poll); f.removeEventListener('load', onLoad); window.removeEventListener('keydown', forward); window.removeEventListener('keyup', forward); window.removeEventListener('pointerup', refocus); window.removeEventListener('focus', refocus); };
+  }, [playing, stop, nextView, focusGame]);
 
   const cd = picked && getConsole(picked); const games = cd ? getGamesForConsole(picked) : [];
   const names = { arcade: t('Arcade machine'), tv: t('TV'), cat: lang === 'uk' ? 'Кіт' : 'Cat', lamp: t('Lamp'), lava: t('Lava lamp'), neon: t('Neon'), window: t('Window') };
@@ -145,6 +151,7 @@ export default function RoomPage() {
               <Link to={`/console/${picked}`} className={styles.more}>{t('Saves and your own ROMs')} →</Link>
             </aside>
           )}
+          {playing && keys && !loadingText && <p className={styles.keys}><kbd>← ↑ ↓ →</kbd> <kbd>Z</kbd> <kbd>X</kbd> <kbd>A</kbd> <kbd>S</kbd> · <kbd>Enter</kbd> Start · <kbd>V</kbd> Select</p>}
           {playing && loadingText && <p className={styles.loading}>{loadingText}</p>}
           {arcade && <p className={styles.keys}>{TOUCH ? t('Drag to fly — stars throw themselves, the tail cuts') : t('Arrows to fly, Space to throw stars. Swing the tail — it cuts!')}</p>}
           <nav className={`${styles.tools} ${cd ? styles.under : ''}`}>

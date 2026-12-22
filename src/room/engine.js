@@ -153,10 +153,13 @@ export async function createRoom(canvas, { onProgress, onHover, onPick, quality,
   function frame(now) {
     if (!st.run) return; requestAnimationFrame(frame);
     if (document.hidden) { st.last = now; return; }
+    if (st.skip && (st.odd = !st.odd)) return; // a very busy computer: the game keeps every frame, the room takes every other one
     const dt = Math.min(0.1, (now - (st.last || now)) / 1000); st.last = now; st.time += dt; draw(dt);
     // hold the frame rate: trade resolution, not smoothness — and win it back when there is room (each failed try waits longer)
     stats.ms += (dt * 1000 - stats.ms) * 0.05;
     if (st.locked || ++stats.frames < 90) return;
+    if (stats.ms > 26 && samples <= 2 && scale <= 0.451 && !st.skip) { st.skip = true; stats.frames = -600; return; }
+    if (st.skip) { if (stats.ms < 35) st.skip = false; stats.frames = 0; return; }
     if (stats.ms > 21 && (samples > 2 || scale > 0.45)) {
       if (samples > 2) { samples = 2; W = 0; } else scale = Math.max(0.45, scale * 0.88);
       if (stats.tried) stats.wait = Math.min(120, stats.wait * 2); stats.tried = false; stats.next = st.time + stats.wait; stats.frames = 30; stats.ms = 17;
@@ -164,7 +167,8 @@ export async function createRoom(canvas, { onProgress, onHover, onPick, quality,
   }
   function draw(dt) {
     resize(); const t = st.time; const ease = (k, v, s) => { st[k] += (v - st[k]) * (1 - Math.exp(-dt * s)); };
-    st.power = clamp(st.power + (st.powerT > st.power ? dt / 0.9 : -dt / 0.35), 0, 1); st.snow = Math.max(0, st.snow - dt * 1.6); ease('mix', st.mixT, 14); ease('lamp', st.lampT, 5); ease('fade', st.fadeT, 1.6); ease('purr', st.purrT, 2); ease('ev', st.evT ?? st.ev, 1.5); ease('tail', st.source ? 1 : 0, 1.4); ease('hoverK', st.hoverT ?? 0, 9); ease('neon', st.neonT, 8);
+    // power must settle exactly: a wobble here is a white flash on the TV
+    st.power = st.powerT > st.power ? Math.min(st.powerT, st.power + dt / 0.9) : Math.max(st.powerT, st.power - dt / 0.35); st.snow = Math.max(0, st.snow - dt * 1.6); ease('mix', st.mixT, 14); ease('lamp', st.lampT, 5); ease('fade', st.fadeT, 1.6); ease('purr', st.purrT, 2); ease('ev', st.evT ?? st.ev, 1.5); ease('tail', st.source ? 1 : 0, 1.4); ease('hoverK', st.hoverT ?? 0, 9); ease('neon', st.neonT, 8);
     if (st.purrT > 0 && t > st.purrEnd) st.purrT = 0;
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.bindVertexArray(empty);
     if (st.source) { try { const c = st.source(); if (c && c.width > 1) { bind(0, gameT); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); } } catch { /* the player page is reloading */ } }

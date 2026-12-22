@@ -41,13 +41,15 @@
 .tools button { min-height: 40px; padding: 0 15px; border: 0; border-radius: 9px; background: transparent; color: rgba(245, 236, 255, 0.78); font-family: var(--font-heading); font-weight: 600; font-size: 0.98rem; white-space: nowrap; cursor: pointer; }
 .tools button:hover { color: #fff; background: rgba(255, 255, 255, 0.09); }
 .tools button[aria-pressed='true'] { color: #ffd9ae; }
+.keys kbd { padding: 1px 7px; border-radius: 4px; background: rgba(255, 255, 255, 0.16); font: 600 0.84rem var(--font-body); }
 .tools kbd { margin-right: 7px; padding: 1px 6px; border-radius: 4px; background: rgba(255, 255, 255, 0.14); font: 600 0.74rem var(--font-body); }
 .loading { position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%); margin: 0; padding: 7px 14px; border-radius: 8px; background: rgba(8, 6, 16, 0.8); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .fail { min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; }
 .big { padding: 11px 20px; border-radius: 10px; background: #ff4fa8; color: #1a0512; font-weight: 600; text-decoration: none; }
 .page button:focus-visible, .page a:focus-visible { outline: 2px solid #ffd38a; outline-offset: 2px; }
 
-@media (hover: none) { .tools kbd { display: none; } }
+@media (hover: none) { .keys kbd { padding: 1px 7px; border-radius: 4px; background: rgba(255, 255, 255, 0.16); font: 600 0.84rem var(--font-body); }
+.tools kbd { display: none; } }
 @media (max-width: 760px) {
   .under { display: none; }
   .panel { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 56%; border-radius: 16px 16px 0 0; padding-bottom: env(safe-area-inset-bottom); animation-name: up; }

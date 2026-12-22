@@ -27,6 +27,6 @@ export async function launch({ width = 1280, height = 800, dpr = 1, mobile = fal
     shot: async (file, o = {}) => { const { data } = await send('Page.captureScreenshot', { format: file.endsWith('jpg') ? 'jpeg' : 'png', ...(file.endsWith('jpg') ? { quality: 88 } : {}), ...o }); writeFileSync(file, Buffer.from(data, 'base64')); },
     click: async (x, y) => { for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' ? 'none' : 'left', clickCount: 1 }); },
     move: (x, y) => send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y }),
-    key: async (key, code, ms = 60) => { const kc = { Enter: 13, Escape: 27 }[key] ?? key.toUpperCase().charCodeAt(0); await send('Input.dispatchKeyEvent', { type: 'keyDown', key, code, windowsVirtualKeyCode: kc }); await sleep(ms); await send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: kc }); },
+    key: async (key, code, ms = 60) => { const kc = { Enter: 13, Escape: 27, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40 }[key] ?? key.toUpperCase().charCodeAt(0); await send('Input.dispatchKeyEvent', { type: 'keyDown', key, code, windowsVirtualKeyCode: kc }); await sleep(ms); await send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: kc }); },
     close: () => { s.close(); p.kill('SIGKILL'); } };
 }
