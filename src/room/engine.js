@@ -3,6 +3,7 @@
 import * as S from './shaders';
 import { paintArt } from './art';
 import { createStarKite } from './starkite';
+import { VERSION } from './version';
 
 const BASE = '/room3d/'; // not /room/ — that's the page's own address
 const TVG = 6.5; // radiance of a white TV picture
@@ -26,9 +27,19 @@ function viewProj(eye, target, fov, asp) {
   return { vp: matMul(proj, view), f, r, u };
 }
 
-async function gunzipFetch(url, onBytes) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
+// A file of the room. For a few seconds after a deploy the new code can be out before the new files (the server then
+// answers with the site's HTML), so try again; the version keeps files of different bakes from mixing in the cache
+async function asset(name) {
+  for (let i = 0; ; i++) {
+    const res = await fetch(`${BASE}${name}?v=${VERSION}`, i ? { cache: 'reload' } : undefined).catch(() => null);
+    if (res?.ok && !res.headers.get('content-type')?.includes('text/html')) return res;
+    if (i === 5) throw new Error(`${name}: ${res ? `HTTP ${res.status}` : 'no connection'}`);
+    await new Promise((ok) => { setTimeout(ok, 800 * (i + 1)); });
+  }
+}
+
+async function gunzipFetch(name, onBytes) {
+  const res = await asset(name);
   const count = new TransformStream({ transform(c, ctl) { onBytes?.(c.length); ctl.enqueue(c); } });
   const raw = new Uint8Array(await new Response(res.body.pipeThrough(count)).arrayBuffer());
   // some servers unpack .bin themselves, some don't — look at the gzip magic
@@ -57,11 +68,11 @@ export async function createRoom(canvas, { onProgress, onHover, onPick, quality,
   const small = quality === 'low' || gl.getParameter(gl.MAX_TEXTURE_SIZE) < 4096 || /iPhone|iPad|Android|Mobile/i.test(navigator.userAgent);
 
   let got = 0; const total = small ? 2.9e6 : 5.2e6; const tick = (n) => { got += n; onProgress?.(Math.min(0.97, got / total)); };
-  const meta = await (await fetch(`${BASE}room.json`)).json();
-  const img = async (name) => { const r = await fetch(BASE + name); if (!r.ok) throw new Error(name); const b = await r.blob(); tick(b.size); return createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); };
-  const catMeta = await (await fetch(`${BASE}cat.json`)).json(); // the cat is a model of its own: it has fur, moves, and was baked separately
+  const meta = await (await asset('room.json')).json();
+  const img = async (name) => { const b = await (await asset(name)).blob(); tick(b.size); return createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); };
+  const catMeta = await (await asset('cat.json')).json(); // the cat is a model of its own: it has fur, moves, and was baked separately
   const [raw, catRaw, ...imgs] = await Promise.all([
-    gunzipFetch(`${BASE}room.bin`, tick), gunzipFetch(`${BASE}cat.bin`, tick),
+    gunzipFetch('room.bin', tick), gunzipFetch('cat.bin', tick),
     ...Array.from({ length: 9 }, (_, i) => img(`lm${i}${small ? '-s' : ''}.webp`)),
     ...Array.from({ length: 9 }, (_, i) => img(`pr${i}.webp`)),
     ...Array.from({ length: 9 }, (_, i) => img(`cat${i}.webp`)),
