@@ -30,7 +30,7 @@ vec3 drive(vec2 u){ vec2 P=floor(vec2(256,192)*u); vec2 p=P/vec2(256,192); float
   return c; }
 void main(){ vec2 u=uv; float line=floor(u.y*240.); float ft=floor(time*50.);
   float tear=step(.93,h11(floor(u.y*14.)+ft*.37))*snow; u.x+=(h11(line+ft)-.5)*.05*snow+tear*.12;
-  vec3 a=drive(u); vec3 g=texture(game,vec2(u.x,1.-u.y)).rgb; vec3 c=mix(a,g,gameMix);
+  vec3 a=gameMix>.99?vec3(0):drive(u); vec3 g=texture(game,vec2(u.x,1.-u.y)).rgb; vec3 c=mix(a,g,gameMix);
   float n=h12(vec2(floor(u.x*300.),line)+ft*vec2(17.3,9.1)); float roll=smoothstep(.0,.06,abs(fract(u.y*.5+time*.7)-.5)); vec3 sn=vec3(n*n*.95)*(.55+.45*roll);
   c=mix(c,sn,smoothstep(.0,1.,snow)); c=pow(max(c,0.),vec3(1.04));
   // switching on: a line that opens up, then settles

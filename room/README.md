@@ -48,4 +48,6 @@ A single look at a model without the browser: `room/roombake cam 0,1200,1900,0,8
   room copies its canvas to the TV texture. `tv=1` keeps the drawing buffer and turns off Retina scaling.
 - On phones a chosen game opens in the full-screen player instead (iOS has no WebGL in frames).
 - Resolution drops by itself when frames take longer than 24 ms.
+- «Легша графіка» / Lighter graphics (`room.lite()`, remembered in `retrowave:room-lite`): 0.55 of the resolution, no MSAA, thin fur,
+  no dust: 4-8 ms a frame instead of 20 on an Iris Plus 645.
 - STAR KITE on the arcade machine is our own game (`src/room/starkite.js`).

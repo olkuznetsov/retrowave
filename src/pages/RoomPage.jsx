@@ -20,7 +20,8 @@ export default function RoomPage() {
   const canvas = useRef(null); const frame = useRef(null); const room = useRef(null); const label = useRef(null);
   const [progress, setProgress] = useState(0); const [ready, setReady] = useState(false); const [failed, setFailed] = useState(null);
   const [hover, setHover] = useState(null); const [picked, setPicked] = useState(null); const [playing, setPlaying] = useState(null);
-  const [loadingText, setLoadingText] = useState(null); const [lamp, setLamp] = useState(true); const [neon, setNeon] = useState(0); const [rain, setRain] = useState(false); const [view, setView] = useState(0); const [arcade, setArcade] = useState(false); const [keys, setKeys] = useState(false); const [hint, setHint] = useState(true);
+  const [loadingText, setLoadingText] = useState(null); const [lamp, setLamp] = useState(true); const [neon, setNeon] = useState(0); const [rain, setRain] = useState(false); const [view, setView] = useState(0); const [arcade, setArcade] = useState(false); const [keys, setKeys] = useState(false);
+  const [lite, setLite] = useState(() => { try { return localStorage.getItem('retrowave:room-lite') === '1'; } catch { return false; } }); const [hint, setHint] = useState(true);
   const live = useRef({}); // the latest state for handlers that outlive a render
   useEffect(() => { Object.assign(live.current, { playing, picked, view, arcade }); });
 
@@ -63,6 +64,7 @@ export default function RoomPage() {
   }, []);
 
   useEffect(() => { room.current?.lamp(lamp); }, [lamp, ready]);
+  useEffect(() => { if (!ready) return; room.current?.lite(lite); try { localStorage.setItem('retrowave:room-lite', lite ? '1' : '0'); } catch { /* private mode */ } }, [lite, ready]);
   useEffect(() => { room.current?.quiet(Boolean(playing), picked); }, [playing, picked, ready]);
   useEffect(() => { room.current?.hues(...HUES[neon]); }, [neon, ready]);
 
@@ -161,6 +163,7 @@ export default function RoomPage() {
             <button type="button" aria-pressed={lamp} onClick={() => { sound.click(); setLamp(!lamp); }}>{t('Lamp')}</button>
             <button type="button" onClick={() => { sound.click(); setNeon((neon + 1) % HUES.length); }}>{t('Neon')}</button>
             <button type="button" aria-pressed={rain} onClick={() => { sound.setRain(!rain); setRain(!rain); }}>{t('Rain')}</button>
+            <button type="button" aria-pressed={lite} title={t('For a busy or older computer: a simpler picture, a faster game')} onClick={() => { sound.click(); setLite(!lite); }}>{t('Lighter graphics')}</button>
           </nav>
         </>
       )}

@@ -46,6 +46,8 @@ export default {
   'Arrows to fly, Space to throw stars. Swing the tail — it cuts!': 'Стрілки — летіти, пробіл — кидати зірки. Махайте хвостом: він ріже!',
   'Drag to fly — stars throw themselves, the tail cuts': 'Ведіть пальцем — змій летить, зірки кидаються самі, хвіст ріже',
   'Rain': 'Дощ',
+  'Lighter graphics': 'Легша графіка',
+  'For a busy or older computer: a simpler picture, a faster game': 'Для завантаженого чи старішого компʼютера: простіша картинка, швидша гра',
   'Camera': 'Камера',
   'Turn off': 'Вимкнути',
   'The game did not start': 'Гра не запустилася',

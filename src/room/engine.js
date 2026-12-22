@@ -126,7 +126,7 @@ export async function createRoom(canvas, { onProgress, onHover, onPick, quality,
     };
   }
   const isCat = (n) => n.startsWith('cat') || n === 'tail';
-  const roomM = mesh(raw, meta)((o) => !isCat(o)); const catPick = mesh(catRaw, catMeta); const catM = catPick((o) => isCat(o) && o !== 'catlids'); /* lids are drawn on the eyes */ const coat = catPick((o, m) => m === 'fur');
+  const roomM = mesh(raw, meta)((o) => !isCat(o)); const catPick = mesh(catRaw, catMeta); const catM = catPick((o) => isCat(o) && o !== 'catlids'); /* lids are drawn on the eyes */ const coat = catPick((o, m) => m === 'fur'); const catBare = catPick((o, m) => isCat(o) && o !== 'catlids' && m !== 'white'); /* no whiskers: without antialiasing they break into dots */
   const empty = gl.createVertexArray();
 
   // constants
@@ -147,7 +147,7 @@ export async function createRoom(canvas, { onProgress, onHover, onPick, quality,
   gl.useProgram(P.depth); gl.uniform3fv(U.depth.catPos, byName.cat.pos); gl.uniform3fv(U.depth.headPos, byName.cathead.pos);
 
   // ---------- size-dependent targets ----------
-  let W = 0; let H = 0; let ms = null; let res = null; let mips = []; const full = small ? 0.8 : 1; let scale = full; let samples = Math.min(small ? 2 : 4, gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES)?.[0] || 0);
+  let W = 0; let H = 0; let ms = null; let res = null; let mips = []; const best = small ? 0.8 : 1; let full = best; let scale = full; const bestSamples = Math.min(small ? 2 : 4, gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES)?.[0] || 0); let samples = bestSamples;
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, small ? 1.5 : 1.6) * scale; const w = Math.max(2, Math.round(canvas.clientWidth * dpr)); const h = Math.max(2, Math.round(canvas.clientHeight * dpr)); if (w === W && h === H) return; W = w; H = h; canvas.width = w; canvas.height = h;
     if (ms) { gl.deleteFramebuffer(ms.f); gl.deleteRenderbuffer(ms.c); gl.deleteRenderbuffer(ms.d); [res, ...mips].forEach((x) => { gl.deleteFramebuffer(x.f); gl.deleteTexture(x.t); }); }
@@ -210,7 +210,7 @@ export async function createRoom(canvas, { onProgress, onHover, onPick, quality,
     if (st.purrT > 0 && t > st.purrEnd) st.purrT = 0;
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.bindVertexArray(empty);
     if (st.source) { try { const c = st.source(); if (c && c.width > 1) { bind(0, gameT); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); } } catch { /* the player page is reloading */ } }
-    st.arc = (st.arc || 0) + dt; if (st.arcade || st.arc > 1 / 30) { kite.step(st.arc, st.arcade); st.arc = 0; bind(0, arcT); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, kite.canvas); gl.generateMipmap(gl.TEXTURE_2D); }
+    st.arc = (st.arc || 0) + dt; if (st.arcade || (st.arc > 1 / 30 && !st.source && !st.lite) || !st.arcShown) { st.arcShown = true; kite.step(st.arc, st.arcade); st.arc = 0; bind(0, arcT); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, kite.canvas); gl.generateMipmap(gl.TEXTURE_2D); }
     gl.useProgram(P.tv); gl.uniform1f(U.tv.time, t); gl.uniform1f(U.tv.gameMix, st.mix); gl.uniform1f(U.tv.snow, st.snow); gl.uniform1f(U.tv.power, st.power); bind(0, gameT); bind(1, noise); quad(P.tv, tvF.f, 640, 480); bind(0, tvF.t); gl.generateMipmap(gl.TEXTURE_2D);
     // neon tubes: mains hum, and a stutter while they strike
     const strike = (n, o) => { const x = st.neon; if (x > 0.985) return 1 - 0.035 * Math.max(0, Math.sin(t * 13 + o) * Math.sin(t * 3.1 + o * 2)); if (x < 0.02) return 0; return Math.sin(t * 47 + o * 3) * Math.sin(t * 31 + o) > 0.35 - x ? x : x * 0.12; };
@@ -230,8 +230,8 @@ export async function createRoom(canvas, { onProgress, onHover, onPick, quality,
     bind(1, pbF.t); bind(2, tvF.t); bind(3, art); bind(4, noise); bind(6, arcT);
     for (const o of [roomO, catO]) { bindModel(o, 'room'); gl.uniform1i(u.hoverId, o.cat ? -1 : st.hover); gl.drawElements(gl.TRIANGLES, o.m.n, gl.UNSIGNED_INT, 0); }
     // the coat: the same skin drawn again and again, each time a little further out, keeping only the hairs that reach that far
-    { gl.depthMask(true); gl.bindVertexArray(coat.vao); const far = Math.hypot(...V.sub(byName.cat.pos, cam.eye)); const n = st.skip ? 3 : far < 1.35 ? (small ? 9 : 15) : st.source || far > 2.6 ? 4 : 6; gl.enable(gl.CULL_FACE); for (let i = 1; i <= n; i++) { gl.uniform1f(u.fur, i / n); gl.drawElements(gl.TRIANGLES, coat.n, gl.UNSIGNED_INT, 0); } gl.disable(gl.CULL_FACE); gl.uniform1f(u.fur, 0); gl.depthMask(false); }
-    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.useProgram(P.dust); gl.uniformMatrix4fv(U.dust.vp, false, cam.vp); gl.uniform1f(U.dust.time, t); gl.uniform1f(U.dust.px, H); gl.uniform3fv(U.dust.scr, scr); bind(0, nxt.t); gl.bindVertexArray(empty); gl.drawArrays(gl.POINTS, 0, small ? 90 : 220); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
+    { gl.depthMask(true); gl.bindVertexArray(coat.vao); const far = Math.hypot(...V.sub(byName.cat.pos, cam.eye)); const n = st.skip || st.lite ? 2 : far < 1.35 ? (small ? 9 : 15) : st.source || far > 2.6 ? 4 : 6; gl.enable(gl.CULL_FACE); for (let i = 1; i <= n; i++) { gl.uniform1f(u.fur, i / n); gl.drawElements(gl.TRIANGLES, coat.n, gl.UNSIGNED_INT, 0); } gl.disable(gl.CULL_FACE); gl.uniform1f(u.fur, 0); gl.depthMask(false); }
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.useProgram(P.dust); gl.uniformMatrix4fv(U.dust.vp, false, cam.vp); gl.uniform1f(U.dust.time, t); gl.uniform1f(U.dust.px, H); gl.uniform3fv(U.dust.scr, scr); bind(0, nxt.t); gl.bindVertexArray(empty); if (!st.lite) gl.drawArrays(gl.POINTS, 0, small ? 90 : 220); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, ms.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, res.f); gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]);
     let src = res; gl.useProgram(P.down); mips.forEach((m, i) => { gl.useProgram(P.down); gl.uniform2f(U.down.px, 1 / src.w, 1 / src.h); gl.uniform1f(U.down.first, i ? 0 : 1); bind(0, src.t); quad(P.down, m.f, m.w, m.h); src = m; });
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); for (let i = mips.length - 1; i > 0; i--) { const s = mips[i]; const d = mips[i - 1]; gl.useProgram(P.up); gl.uniform2f(U.up.px, 1 / s.w, 1 / s.h); gl.uniform1f(U.up.k, 0.85); bind(0, s.t); quad(P.up, d.f, d.w, d.h); } gl.disable(gl.BLEND);
@@ -270,6 +270,8 @@ export async function createRoom(canvas, { onProgress, onHover, onPick, quality,
     static(k = 1) { st.snow = k; }, power(on) { st.powerT = on ? 1 : 0; if (on) st.snow = Math.max(st.snow, 0.8); }, lamp(on) { st.lampT = on ? 1 : 0; }, neon(on) { st.neonT = on ? 1 : 0; }, hues(a, b) { st.hueA = a; st.hueB = b; },
     purr(sec = 6) { st.purrT = 1; st.purrEnd = st.time + sec; },
     /** Star Kite: input = { x, y, fire, to } while someone is playing, null = attract mode */ arcade(input) { if (input && !st.arcade) kite.start(); if (!input && st.arcade) kite.demo(); st.arcade = input; }, kite,
+    /** Lighter graphics: fewer pixels, no antialiasing, thin fur, no dust, the arcade stands still. The game itself is untouched */
+    lite(on) { st.lite = on; catO.m = on ? catBare : catM; full = on ? 0.55 : best; scale = full; samples = on ? 0 : bestSamples; W = 0; st.skip = false; Object.assign(stats, { ms: 16, frames: -60, next: st.time + 6, wait: 6, tried: false }); },
     /** what not to highlight: the console already open; everything while a game runs */ quiet(all, one) { st.quiet = all; st.noHover = one; setHover(null); },
     /** tests: a fixed moment, drawn now */ still(o) { Object.assign(st, o); st.locked = true; for (let i = 0; i < 40; i++) draw(1 / 30); },
     /** GPU cost of a frame, ms: draws n frames and waits for them (tests) */
