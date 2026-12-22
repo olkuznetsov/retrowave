@@ -3,7 +3,7 @@
 #include "light.hpp"
 
 enum M { WALL, FLOOR, CEIL, TRIM, WALNUT, WALNUT_D, TVSHELL, TVBEZEL, BLACK, SCREEN, NEON_A, NEON_B, SHADE, BULB, WINDOW, CURTAIN, RUG, BEAN, METAL, BRASS,
-  GREY_L, GREY_M, GREY_D, PSX, SNES_L, SNES_D, MD_BLACK, GB_GREY, GB_BEZEL, LCD, GBC_TEAL, GBA_INDIGO, RED, MAGENTA, YELLOW, GREEN, BLUE, PURPLE, WHITE, LED_R, LED_G, FUR, FURPINK, LEAF, POT, SOIL, LAVA, POSTER1, POSTER2, POSTER3, PAPER, CARD1, CARD2, CARD3, ARC_SIDE, ARC_SCREEN, MARQUEE, RUBBER, CERAMIC, SILVER, STRIP, STRIP2, BROWN, KEYBR, VBRED, CHARCOAL, WINEBLK, NMAT };
+  GREY_L, GREY_M, GREY_D, PSX, SNES_L, SNES_D, MD_BLACK, GB_GREY, GB_BEZEL, LCD, GBC_TEAL, GBA_INDIGO, RED, MAGENTA, YELLOW, GREEN, BLUE, PURPLE, WHITE, LED_R, LED_G, FUR, FURPINK, LEAF, POT, SOIL, LAVA, POSTER1, POSTER2, POSTER3, PAPER, CARD1, CARD2, CARD3, ARC_SIDE, ARC_SCREEN, MARQUEE, RUBBER, CERAMIC, SILVER, STRIP, STRIP2, BROWN, KEYBR, VBRED, CHARCOAL, WINEBLK, CATEYE, NMAT };
 inline vector<Mat> materials() { vector<Mat> m(NMAT); auto S = [&](int i, const char *n, V a, float r, float s, int p = 0) { m[i] = {n, a, r, s, p}; };
   // name, linear albedo, roughness, specular, shader pattern
   S(WALL, "wall", {.30, .27, .40}, .95, .02, 3); S(FLOOR, "floor", {.20, .105, .055}, .32, .05, 2); S(CEIL, "ceil", {.42, .40, .48}, 1, .02, 3); S(TRIM, "trim", {.55, .52, .58}, .5, .04);
@@ -18,6 +18,7 @@ inline vector<Mat> materials() { vector<Mat> m(NMAT); auto S = [&](int i, const 
   S(ARC_SIDE, "arcside", {.06, .05, .16}, .3, .045, 22); S(ARC_SCREEN, "arcscreen", {.02, .02, .02}, .08, .05, 23); S(MARQUEE, "marquee", {.5, .4, .5}, .3, .04, 24); S(RUBBER, "rubber", {.03, .03, .032}, .8, .03); S(CERAMIC, "ceramic", {.10, .30, .34}, .18, .05); S(SILVER, "silver", {.38, .38, .40}, .35, .35);
   S(STRIP, "strip", {.8, .8, .8}, .4, .04, 25); S(STRIP2, "strip2", {.8, .8, .8}, .4, .04, 25);
   S(BROWN, "brown", {.36, .29, .20}, .55, .04, 16); S(KEYBR, "keybr", {.055, .04, .032}, .5, .045); S(VBRED, "vbred", {.42, .02, .03}, .38, .045, 16); S(CHARCOAL, "charcoal", {.055, .055, .06}, .5, .045, 16); S(WINEBLK, "wineblk", {.03, .025, .03}, .3, .05, 16);
+  S(CATEYE, "cateye", {.30, .34, .06}, .08, .05, 26);
   // layer 8: lamps that never change, each with its own colour
   m[LAVA].emit = {5.4, 1.45, .38}; m[MARQUEE].emit = {3.2, 1.0, 2.2}; m[ARC_SCREEN].emit = {.5, .45, .9}; m[STRIP].emit = {27, 32, 38}; m[STRIP2].emit = {2, 13, 17}; m[LCD].emit = {.35, .42, .22};
   return m; }
@@ -64,18 +65,30 @@ inline void tvset(Builder &B, V pos) { B.obj("tv", pos); // front at z=0, 700 x 
   B.grid(40, 30, [=](float u, float v) { float x = (u * 2 - 1), y = (v * 2 - 1); return V(x * 280, sy + y * 210, -44 + 24 * (1 - .5f * x * x - .5f * y * y)); }, SCREEN, 1.2f, [](float u, float v) { return (v < .5f ? 2 : 0) + (u < .5f ? 0 : 1); });
 }
 
-inline void cat(Builder &B, V pos) { B.obj("cat", pos, -12);
-  F body = SU(34, {at(ell(112, 90, 96), 6, 84, 0), at(ell(70, 86, 80), -62, 86, 14), at(ell(88, 84, 94), 66, 78, -4)});
-  F neck = caps({-76, 104, 22}, {-108, 140, 40}, 58, 48); F head = SU(16, {at(ell(62, 52, 52), -116, 150, 44), at(ell(23, 16, 18), -118, 133, 90), at(ell(30, 23, 26), -142, 134, 66), at(ell(30, 23, 26), -92, 134, 66)});
-  auto ear = [](float x, float tx) { F o = [=](V p) { V a(x, 172, 40), b(tx, 218, 42); V ba = b - a, pa = p - a; float h = clampf(dot(pa, ba) / dot(ba, ba), 0, 1); V d = pa - ba * h; float r = 24 * (1 - h) + 2.5f; return (std::sqrt(d.x * d.x + d.y * d.y + d.z * d.z * 3.2f) - r) * .55f; }; return o; };
-  F ears = U({ear(-154, -168), ear(-80, -68)}); F inner = U({at(ell(9, 16, 7), -159, 194, 56), at(ell(9, 16, 7), -76, 194, 56)});
-  F paws = SU(8, {at(ell(26, 15, 36), -108, 14, 82), at(ell(26, 15, 36), -54, 14, 86)}); F thigh = at(ell(66, 62, 52), 74, 56, 50);
-  F all = SU(9, {SU(26, {SU(30, {body, neck}), thigh}), SU(8, {head, ears}), paws}); F f = Scut(5, all, inner);
-  B.sdf(isect(f, [](V p) { return -p.y; }), {-185, 0, -110}, {190, 226, 132}, 2.2f, FUR, .28f, .8f);
-  auto lid = [&](float x) { vector<V> v; for (int i = 0; i <= 8; i++) { float a = PI * (1.12f + .76f * i / 8); V p(x + 13 * std::cos(a), 153 + 8 * std::sin(a), 90); for (int k = 0; k < 40; k++) { float d = f(p); if (std::fabs(d) < .2f) break; p.z -= d; } p.z += .3f; v.push_back(p); } B.tube(v, 1.5f, BLACK, 5); }; lid(-142); lid(-94);
-  B.sdf(at(ell(5.5, 4, 4), -118, 141, 107), {-126, 134, 100}, {-110, 146, 114}, .6f, FURPINK, .06f);
-  for (int sd = -1; sd <= 1; sd += 2) for (int k = 0; k < 3; k++) { vector<V> c{{-118.f + sd * 16, 131.f - k * 3, 98}, {-118.f + sd * 46, 133.f - k * 7, 100}, {-118.f + sd * 74, 126.f - k * 11, 92}}; B.tube(spline(c, 5), .42f, WHITE, 3, .2f); }
-  B.obj("tail", pos, -12); vector<V> tp = spline({{122, 40, 24}, {158, 24, 74}, {156, 14, 128}, {146, -24, 156}, {140, -90, 158}, {146, -150, 158}, {166, -188, 160}}, 6); vector<F> ts; for (size_t i = 0; i + 1 < tp.size(); i++) { float a = float(i) / tp.size(); ts.push_back(caps(tp[i], tp[i + 1], 15 - 3 * a, 15 - 3 * (a + 1.f / tp.size()))); } B.sdf(Uv(ts), {105, -208, 0}, {190, 62, 182}, 2, FUR, .25f, .7f); }
+// The cat, in four objects so each can move: body, head (turns towards you), eyes (open when you come close), tail
+inline void cat(Builder &B, V pos) { const float RY = -10; B.obj("cat", pos, RY);
+  // lying like a sphinx along -x; near side is +z
+  F trunk = SU(36, {at(ell(84, 76, 72), -42, 88, 0), at(ell(92, 72, 80), 28, 82, 0), at(ell(70, 78, 78), 86, 86, -4)}); F spine = caps({-60, 146, 0}, {90, 146, -2}, 14, 16);
+  F shoulder = at(rz(ell(38, 60, 26), 14), -72, 74, 46), shoulder2 = at(rz(ell(38, 60, 26), 14), -72, 74, -46); F thigh = at(rz(ell(66, 54, 30), -14), 84, 56, 56), thigh2 = at(ell(62, 52, 28), 84, 54, -58);
+  F neck = caps({-84, 112, 4}, {-122, 146, 16}, 50, 40); F chest = at(ell(40, 50, 44), -106, 78, 6);
+  auto leg = [](float z, float x0) { return SU(12, {caps({-70, 30, z}, {x0 + 26, 17, z}, 24, 15), at(ell(25, 14, 18), x0 + 8, 13.5f, z)}); }; F foot = SU(10, {caps({104, 20, 74}, {44, 14, 82}, 17, 13), at(ell(22, 13, 16), 34, 12.5f, 82)});
+  auto toes = [](float x, float z) { return U({at(ell(18, 9, 1.3f), x, 15, z - 6), at(ell(18, 9, 1.3f), x, 15, z), at(ell(18, 9, 1.3f), x, 15, z + 6)}); };
+  F body = SU(22, {SU(30, {trunk, chest, neck}), spine}); body = SU(13, {body, shoulder, shoulder2, thigh, thigh2}); body = SU(9, {body, leg(40, -176), leg(-26, -160), foot}); body = Scut(3, body, U({toes(-190, 40), toes(-174, -26), toes(12, 82)}));
+  B.sdf(isect(body, [](V p) { return .5f - p.y; }), {-206, 0, -98}, {162, 188, 108}, 1.9f, FUR, .1f, 1); 
+  // head, looking out into the room; its own space: face +z, origin at the skull's centre
+  B.obj("cathead", B.place(B.objs.size() - 1, {-128, 172, 30}), -24);
+  F skull = SU(14, {at(ell(49, 43, 45), 0, 0, 0), mirx(at(ell(25, 21, 24), 27, -15, 15)), at(ell(31, 24, 26), 0, 14, 18)}); F bridge = caps({0, 6, 38}, {0, -8, 47}, 11, 7.5f); F puffs = mirx(at(ell(14, 11, 13), 9.5f, -18, 44)); F chin = at(ell(11, 8, 10), 0, -28, 39);
+  F face = SU(9, {skull, bridge, puffs, chin}); F sockets = mirx(at(rz(ell(14.5f, 9.5f, 13), 12), 21, 3, 46)); face = Scut(5, face, sockets);
+  F ear = [](V p) { p.x = std::fabs(p.x); V a(28, 25, -2), b(46, 70, -6); V ba = b - a, pa = p - a; float h = clampf(dot(pa, ba) / dot(ba, ba), 0, 1); V d = pa - ba * h; float r = 24 * std::pow(1 - h, .72f) + 2.4f; return (std::sqrt(d.x * d.x + d.y * d.y + d.z * d.z * 3.6f) - r) * .52f; }; F bowl = [](V p) { p.x = std::fabs(p.x); V a(30, 27, 9), b(44, 62, 1); V ba = b - a, pa = p - a; float h = clampf(dot(pa, ba) / dot(ba, ba), 0, 1); V d = pa - ba * h; float r = 15 * std::pow(1 - h, .8f) + .5f; return (std::sqrt(d.x * d.x + d.y * d.y + d.z * d.z * 2.2f) - r) * .6f; };
+  F head = SU(8, {face, Scut(3, ear, bowl)}); F cleft = at(box(.7f, 9, 9, .6f), 0, -19, 56); head = Scut(2, head, cleft); const float S = 1.15f; F big = [=](V p) { return head(p * (1 / S)) * S; }; B.sdf(big, {-86, -56, -60}, {86, 100, 74}, 1.45f, FUR, .06f, 1.5f);
+  F nose = SU(3, {at(ell(6.2f, 3.6f, 4.2f), 0, -7.5f, 54.5f), at(ell(3, 4, 3.4f), 0, -11, 55)}); B.sdf([=](V p) { return nose(p * (1 / S)) * S; }, {-11, -20, 54}, {11, -2, 71}, .6f, FURPINK, .04f, 1.5f); auto Z = [=](vector<V> v) { for (V &q : v) q = q * S; return v; };
+  auto on = [&](float x, float y, float off) { V p(x, y, 90); for (int k = 0; k < 90; k++) { float d = head(p); if (std::fabs(d) < .1f) break; p.z -= d * .9f; } p.z += off; return p; };
+  for (int sd = -1; sd <= 1; sd += 2) { vector<V> m; for (int i = 0; i <= 8; i++) { float t = i / 8.f; m.push_back(on(sd * (1 + 15 * t), -23.5f - 5.5f * std::sin(t * PI * .75f) + 3 * t, .1f)); } B.tube(Z(m), .9f, BLACK, 4, .5f);
+    for (int k = 0; k < 4; k++) { V a = on(sd * (12 + k * 1.5f), -13.f - k * 3.2f, -.5f); vector<V> c{a, a + V(sd * 34.f, 7 - k * 4.f, 5), a + V(sd * 72.f, 5 - k * 9.f, -8)}; B.tube(Z(spline(c, 5)), .34f, WHITE, 3, .2f); } vector<V> br{on(sd * 16.f, 24, -.5f), on(sd * 16.f, 24, 10) + V(sd * 5.f, 14, 0), on(sd * 16.f, 24, 6) + V(sd * 14.f, 30, 0)}; B.tube(Z(spline(br, 4)), .3f, WHITE, 3, .2f); }
+  // closed lids; the renderer folds them away as the eyes open
+  B.obj("catlids", B.objs.back().pos, -24); for (int sd = -1; sd <= 1; sd += 2) { vector<V> l; for (int i = 0; i <= 12; i++) { float t = i / 12.f * 2 - 1; l.push_back(on(sd * 21 + t * 13, 1.5f - 5.5f * (1 - t * t) + sd * t * 2, .5f)); } B.tube(Z(l), 1.5f, BLACK, 5, .6f); }
+  B.obj("cateyes", B.objs.back().pos, -24); for (int sd = -1; sd <= 1; sd += 2) B.grid(18, 14, [=](float u, float v) { float a = (u * 2 - 1) * 1.15f, b = (v * 2 - 1) * 1.05f; return V(sd * 21 + 13.6f * std::sin(a) * std::cos(b), 2.8f + 13.2f * std::sin(b), 28.5f + 13.6f * std::cos(a) * std::cos(b)) * S; }, CATEYE, 1.2f);
+  B.obj("tail", pos, RY); vector<V> tp = spline({{128, 52, 12}, {164, 30, 58}, {166, 17, 116}, {152, -18, 150}, {144, -84, 154}, {148, -146, 154}, {168, -186, 157}, {186, -196, 158}}, 7); vector<F> ts; int n = tp.size(); for (int i = 0; i + 1 < n; i++) { auto R = [&](int k) { float a = float(k) / n; return 17.5f - 5.5f * a; }; ts.push_back(caps(tp[i], tp[i + 1], R(i), R(i + 1))); } B.sdf(Uv(ts), {100, -216, -20}, {212, 76, 182}, 1.9f, FUR, .12f, 1); }
 
 inline void cable(Builder &B, vector<V> c, float r, int mat = RUBBER) { B.tube(spline(c, 10), r, mat, 6, .25f); }
 
@@ -171,7 +184,7 @@ inline void build(Builder &B) {
     // in the bay: tapes and a receiver
     B.obj("receiver", V(0, 210, -1640)); F rc = cut(at(box(215, 52, 150, 4), -90, 60, 20), {at(box(82, 14, 4), -160, 78, 170), rep(at(box(150, 4, 2, 1), -90, 112, -30), 2, 12, 9)}); B.sdf(rc, {-307, 6, -132}, {127, 114, 172}, 2.2f, BLACK, .15f, .8f); B.sdf(at(box(80, 12, 1.5), -160, 78, 167), {-242, 64, 165}, {-78, 92, 169}, 1.6f, LCD, .1f, .8f, 8); B.sdf(U({at(cylz(24, 12, 2), 78, 70, 176), at(cylz(9, 8, 2), 10, 50, 174), at(cylz(9, 8, 2), -20, 50, 174), at(cylz(9, 8, 2), -50, 50, 174)}), {-62, 38, 162}, {104, 96, 190}, 1.2f, SILVER, .08f, .8f);
     B.obj("tapes", V(0, 210, -1640)); Rng r(5); float x = 165; int cm[5] = {CARD1, CARD2, PAPER, CARD3, GREY_D}; for (int i = 0; i < 6; i++) { float w = 12.5f; B.sdf(at(box(w, 94 - (i % 3) * 3, 52, 2), x + w, 95 - (i % 3) * 3, 60), {x, 0, 6}, {x + 2 * w, 192, 114}, 2.4f, cm[i % 5], .15f, .7f); x += 2 * w + 1.5f; } }
-  const float top = 520, cz0 = -1640; tvset(B, {0, top + 10, cz0 + 165}); cat(B, {-40, top + 10 + 590, cz0 + 45});
+  const float top = 520, cz0 = -1640; tvset(B, {0, top + 10, cz0 + 165}); 
   nes(B, {-930, top, cz0 + 55}, 14); snes(B, {-580, top, cz0 + 45}, 8); genesis(B, {610, top, cz0 + 55}, -8); ps1(B, {950, top, cz0 + 55}, -14);
   B.obj("cables", V(0)); cable(B, {{-930, 540, -1700}, {-900, 530, -1790}, {-760, 527, -1830}, {-500, 527, -1840}, {-300, 560, -1830}}, 3.2f); cable(B, {{610, 545, -1690}, {600, 530, -1800}, {500, 527, -1840}, {300, 560, -1830}}, 3.2f);
   cable(B, {{-545, 540, -1470}, {-550, 528, -1452}, {-556, 480, -1406}, {-560, 260, -1404}, {-520, 60, -1360}, {-420, 20, -1200}, {-120, 19, -950}, {-300, 19, -600}, {-180, 20, -250}, {-260, 40, 40}, {-262, 300, 132}, {-255, 418, 172}, {-215, 421, 230}, {-172, 424, 262}}, 3);
@@ -197,5 +210,6 @@ inline void build(Builder &B) {
   B.obj("mug", V(330, 410, 270)); { F mg = Scut(3, SU(6, {at(cyl(41, 47, 6), 0, 47, 0), at(rx(tor(26, 6.5f), 90), 48, 48, 0)}), at(cyl(36.5, 45, 6), 0, 55, 0)); B.sdf(mg, {-44, 0, -44}, {84, 96, 44}, 1.4f, CERAMIC, .08f, 1.1f); B.sdf(at(cyl(37, 1), 0, 78, 0), {-38, 76, -38}, {38, 80, 38}, 1.5f, SOIL, .1f, .8f); }
   { B.obj("carts", V(150, 410, 380), 24); auto ct = [&](float y, float a, float dx, int m, int lab) { F c = cut(at(box(55, 7.5, 38, 2), 0, y, 0), {at(box(40, 2, 24), 0, y + 7.6f, 4), rep(at(box(50, 2, 1.2f), 0, y + 7.6f, -34), 2, 3.6f, 2)}); B.sdf(ry(at(c, dx, 0, 0), a), {-72, y - 9, -72}, {72, y + 9, 72}, 1.1f, m, .07f, 1.3f); B.sdf(ry(at(at(box(39, .8f, 23), 0, y + 5.8f, 4), dx, 0, 0), a), {-60, y + 4, -60}, {60, y + 8, 60}, 1, lab, .07f, 1.3f); }; ct(8, 0, 0, GREY_M, CARD1); ct(23.5f, 11, 4, GREY_L, CARD2); ct(39, -9, -3, YELLOW, CARD3); }
   { B.obj("mag", V(-400, 410, 370), -16); B.sdf(at(box(104, 3, 140, 1.5f), 0, 3, 0), {-106, 0, -142}, {106, 7, 142}, 2.4f, PAPER, .15f, 1); B.quad({-103, 6.4f, 139}, {206, 0, 0}, {0, 0, -278}, POSTER1, 1); }
+  cat(B, {-24, top + 10 + 590, cz0 + 48}); // last, so its objects can be baked and shipped on their own (see main.cpp: only)
   B.flush();
 }

@@ -1,3 +1,3 @@
 #!/bin/sh
 # Builds the room baker. Usage: room/build.sh && room/roombake …
-cd "$(dirname "$0")" && clang++ -std=c++17 -O3 -march=native -ffast-math -Wall -Wno-unused -o roombake src/main.cpp -lz
+cd "$(dirname "$0")" && clang++ -std=c++17 ${OPT:--O3} -march=native -ffast-math -Wall -Wno-unused -o roombake src/main.cpp -lz

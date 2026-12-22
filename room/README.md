@@ -22,11 +22,19 @@ which for the TV is the average of that quarter of the game's picture. The sum i
 shadows included, for nine texture reads per pixel. Two reflection probes are baked the same way; the TV's own
 reflection in glossy things is traced exactly.
 
+## The cat
+
+A separate model (`cat.bin`, `cat*.webp`) in four objects: body, head, eyes, tail. Its coat is shell-textured: the skin is
+drawn 4-15 times, each time further out, keeping only the hairs that reach that far. `catPose()` in `engine.js` is its mind:
+asleep until the cursor comes close, then it opens its eyes, turns its head and watches; it moves its tail off the screen
+when a game starts. Eyelids are painted on the eyes in the shader.
+
 ## Commands
 
 ```bash
 room/bake.sh 1024 16        # quick look (atlas size, samples per texel)
 room/bake.sh 2048 44 128    # the real thing, 30-40 min on a laptop → public/room3d/
+room/bake.sh cat             # only the cat (its own small light map and file), a few minutes
 room/icons.sh 480 128       # console pictures → public/images/consoles/*.webp
 node room/hero.mjs          # banner and link-preview pictures (dev server must run)
 ```

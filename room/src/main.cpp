@@ -5,7 +5,7 @@ static float now() { static auto t0 = std::chrono::steady_clock::now(); return s
 static V aces(V c) { auto f = [](float x) { return clampf((x * (2.51f * x + .03f)) / (x * (2.43f * x + .59f) + .14f), 0, 1); }; return {f(c.x), f(c.y), f(c.z)}; }
 int main(int ac, char **av) {
   std::map<string, string> o; for (int i = 1; i + 1 < ac; i += 2) o[av[i]] = av[i + 1]; auto num = [&](const char *k, float d) { return o.count(k) ? std::stof(o[k]) : d; };
-  now(); Builder B; B.q = num("q", 1); build(B); printf("%.1fs modelled: %zu tris %zu verts, %d parts\n", now(), B.s.t.size(), B.s.v.size(), B.parts);
+  now(); Builder B; B.q = num("q", 1); if (o.count("solo")) { B.s.mats = materials(); cat(B, V(0)); B.flush(); } else build(B); printf("%.1fs modelled: %zu tris %zu verts, %d parts\n", now(), B.s.t.size(), B.s.v.size(), B.parts);
   if (o.count("obj")) for (auto &x : B.objs) printf("%s %.0f %.0f %.0f .. %.0f %.0f %.0f\n", x.name.c_str(), x.lo.x, x.lo.y, x.lo.z, x.hi.x, x.hi.y, x.hi.z);
   V Lc[NL]; for (int i = 0; i < 4; i++) Lc[i] = V(3.2, 4.2, 6.5); Lc[4] = V(9, 1.5, 6); Lc[5] = V(9, 3.4, .8); Lc[6] = V(5, 3.1, 1.6); Lc[7] = V(.35, .5, 1.1); Lc[8] = V(5, 1.4, .4);
   if (o.count("cam")) { // quick path-traced look: cam "ex,ey,ez,tx,ty,tz,fov"
@@ -14,7 +14,9 @@ int main(int ac, char **av) {
         RGBs g; T.path(e, d, R, g, V(1), 4, true); for (int l = 0; l < NL; l++) a = a + g.c[l] * Lc[l]; } a = a * (1.f / spp); img[y * W + x] = a; } });
     for (int i = 0; i < W * H; i++) { V a = aces(img[i] * num("ev", 1)); for (int k = 0; k < 3; k++) px[i * 3 + k] = uint8_t(std::pow(a[k], 1 / 2.2f) * 255 + .5f); } png(o["out"].c_str(), W, H, px); printf("%.1fs rendered\n", now()); return 0; }
   // ---------- full bake + export ----------
-  if (o.count("bake")) { string dir = o["bake"]; int N = num("n", 1024), spp = num("spp", 32); Scene full = B.s; Tracer T(full); B.s = visible(T); printf("%.1fs culled\n", now()); unwrap(B.s, N); vector<float> sc(NL), psc(NL);
+  if (o.count("bake")) { string dir = o["bake"]; int N = num("n", 1024), spp = num("spp", 32); Scene full = B.s; Tracer T(full); { // "only cat": just the cat's own objects, lit by the whole room; "skip cat": everything else
+      auto isCat = [&](int t) { const string &n = B.objs[full.v[full.t[t][0]].obj].name; return n.rfind("cat", 0) == 0 || n == "tail"; }; bool only = o.count("only"), skip = o.count("skip"); B.s = visible(T);
+      if (only || skip) { Scene k; k.v = B.s.v; k.mats = B.s.mats; for (size_t i = 0; i < B.s.t.size(); i++) { const string &n = B.objs[B.s.v[B.s.t[i][0]].obj].name; bool c = n.rfind("cat", 0) == 0 || n == "tail"; if (c == only) { k.t.push_back(B.s.t[i]); k.light.push_back(B.s.light[i]); k.dens.push_back(B.s.dens[i]); k.part.push_back(B.s.part[i]); } } B.s = k; } (void)isCat; } printf("%.1fs culled\n", now()); unwrap(B.s, N); vector<float> sc(NL), psc(NL);
     auto save = [&](const vector<V> &im, int l, int w, int h, const char *pre, vector<float> &scale, float pct, float ex_) { vector<float> m; for (auto &p : im) { float x = max(p.x, max(p.y, p.z)); if (x > 0) m.push_back(x); } size_t k = m.empty() ? 0 : size_t((m.size() - 1) * pct); if (!m.empty()) std::nth_element(m.begin(), m.begin() + k, m.end()); float s = m.empty() ? 1 : m[k]; scale[l] = s; vector<uint8_t> px(im.size() * 3); for (size_t i = 0; i < im.size(); i++) for (int k = 0; k < 3; k++) px[i * 3 + k] = uint8_t(std::pow(clampf(im[i][k] / s, 0, 1), ex_) * 255 + .5f); png((dir + "/" + pre + std::to_string(l) + ".png").c_str(), w, h, px); };
     bake(T, B.s, N, spp, [&](int l, const vector<V> &im) { save(im, l, N, N, "lm", sc, .997f, .5f); }); printf("%.1fs baked\n", now());
     // reflection probes, per light too: 0 = middle of the room, 1 = in front of the TV (for the glass)
