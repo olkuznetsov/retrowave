@@ -17,5 +17,6 @@
 .small .name { font-size: 0.98rem; color: var(--text-secondary); }
 /* seven machines: the second row of three sits centred */
 @media (min-width: 901px) { .big { grid-template-columns: repeat(8, minmax(0, 1fr)); } .big li { grid-column: span 2; } .big li:nth-child(5):nth-last-child(3) { grid-column: 2 / span 2; } }
+@media (max-width: 560px) { .small { grid-template-columns: repeat(3, minmax(0, 1fr)); } .big { gap: var(--space-md) var(--space-sm); } }
 @media (max-width: 900px) { .big { grid-template-columns: repeat(2, minmax(0, 1fr)); } .shelf { padding: 0 var(--space-md); margin-top: var(--space-xl); } }
 @media (prefers-reduced-motion: reduce) { .item img { transition: none; } }

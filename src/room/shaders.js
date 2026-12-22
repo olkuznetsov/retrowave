@@ -50,7 +50,7 @@ void main(){ vec3 s=vec3(0); for(int i=0;i<9;i++){ vec3 p=texture(probes,vec3(uv
 export const ROOM_VS = `${COMMON}
 layout(location=0) in vec3 aP; layout(location=1) in vec2 aN; layout(location=2) in vec2 aUV; layout(location=3) in vec2 aLM; layout(location=4) in uvec2 aId;
 uniform mat4 vp; uniform vec3 lo, ext; uniform float time, purr, tailK; uniform vec3 catPos; uniform int catId, tailId; uniform sampler2D lights;
-out vec3 P, N; out vec2 U, L; flat out int mat, obj; flat out vec3 lc[9];
+out vec3 P, N; out vec2 U, L; flat out int mat, obj; flat out vec3 lc[9]; invariant gl_Position;
 void main(){ vec3 p=lo+aP*ext; vec2 e=aN*2.-1.; vec3 n=vec3(e,1.-abs(e.x)-abs(e.y)); if(n.z<0.)n.xy=(1.-abs(n.yx))*vec2(n.x>=0.?1.:-1.,n.y>=0.?1.:-1.); n=normalize(n);
   mat=int(aId.x); obj=int(aId.y);
   if(obj==catId){ float h=p.y-catPos.y; float b=sin(time*(1.35+purr*2.))*.5+.5; float body=smoothstep(-.10,.03,p.x-catPos.x); p.y+=h*(.028+.01*purr)*b*body; p.z+=(p.z-catPos.z)*.02*b*body; p+=purr*.0006*sin(time*160.)*n; }
@@ -59,7 +59,7 @@ void main(){ vec3 p=lo+aP*ext; vec2 e=aN*2.-1.; vec3 n=vec3(e,1.-abs(e.x)-abs(e.
 
 export const ROOM_FS = `${COMMON}
 in vec3 P, N; in vec2 U, L; flat in int mat, obj; flat in vec3 lc[9]; out vec4 o;
-uniform sampler2DArray lms; uniform sampler2D probe, tv, art, noiseT, arcT; uniform vec4 mats[72]; uniform vec4 mats2[72]; uniform float lmScale[9];
+uniform sampler2DArray lms; uniform sampler2D lampLight, probe, tv, art, noiseT, arcT; uniform vec4 mats[72]; uniform vec4 mats2[72]; uniform float lmScale[9];
 uniform vec3 cam, probe0, probe1, catPos; uniform float time, hoverK, crtPx, rain, tvOn, fadeIn; uniform int hoverId; uniform vec3 neonA, neonB, scr; uniform vec3 objPos[64];
 const vec2 SH=vec2(.280,.210);
 float n2(vec2 p){return texture(noiseT,p/256.).r;} float fbm(vec2 p){return n2(p)*.5+n2(p*2.03+7.)*.25+n2(p*4.1+3.)*.15+n2(p*8.2)*.1;}
@@ -94,8 +94,8 @@ void main(){ vec4 m=mats[mat], m2=mats2[mat]; vec3 alb=m.rgb, n=normalize(N), V=
   else if(pat==20){ alb=lin(artT(vec4(.5,0.,.75,.6667),U).rgb)*.82; }
   else if(pat==21){ float s=float(obj)*3.1+floor(m.r*97.); float e=fract(U.y*1.); vec3 b=vec3(.75,.68,.55); if(e>.70&&e<.86)alb=mix(alb,b,.85); if(e>.12&&e<.16)alb=b*.8; if(e>.18&&e<.20)alb=b*.8; float g=step(.35,n2(vec2(U.x*14.+s*9.,floor(e*40.)*5.))); if(e>.74&&e<.82&&U.x>.15&&U.x<.85)alb=mix(alb,vec3(.05),g*.8); if(e>.28&&e<.62){ vec2 q=vec2(U.x,(e-.28)/.34)*2.-1.; float r=length(q); alb=mix(alb,mix(alb*2.2,vec3(.9,.5,.2),step(.5,fract(r*3.+s))),step(r,.8)*.7); } }
   else if(pat==22){ if(abs(ng.y)<.95){ float s=.5+.5*sin(P.y*0.); float r=radians(-38.); vec2 q=vec2(sin(r)*lp.x*-1.+cos(r)*lp.z,lp.y); q=vec2(lp.x*-sin(r)+lp.z*cos(r),lp.y); vec3 c=alb; float d=q.y-q.x*1.6; float k=(d-.55)/.085; if(k>0.&&k<4.){ int i=int(k); c=i==0?vec3(.62,.05,.22):i==1?vec3(.75,.25,.05):i==2?vec3(.75,.55,.12):vec3(.04,.38,.42); c*=smoothstep(0.,.06,fract(k))*smoothstep(1.,.94,fract(k))*.9+.1; } alb=c; } }
-  vec3 raw[9]; vec3 E=vec3(0); float tvW=0.; vec3 c0=vec3(scr.xy+vec2(0.),scr.z); vec3 toTV=c0-P; float dTV=length(toTV); vec3 lt=toTV/dTV; float kTV=1.; { float a=dot(ng,lt),b=dot(n,lt); kTV=clamp((b+.25)/(max(a,0.)+.25),.45,1.7); }
-  for(int i=0;i<9;i++){ vec3 e=texture(lms,vec3(L,float(i))).rgb; e*=e*lmScale[i]; if(i<4){tvW+=lum(e); e*=kTV;} E+=e*lc[i]; }
+  vec3 E=vec3(0); float tvW=0.; vec3 c0=vec3(scr.xy+vec2(0.),scr.z); vec3 toTV=c0-P; float dTV=length(toTV); vec3 lt=toTV/dTV; float kTV=1.; { float a=dot(ng,lt),b=dot(n,lt); kTV=clamp((b+.25)/(max(a,0.)+.25),.45,1.7); }
+  for(int i=0;i<4;i++){ vec3 e=texture(lms,vec3(L,float(i))).rgb; e*=e*lmScale[i]; tvW+=lum(e); E+=e*kTV*lc[i]; } E+=texture(lampLight,L).rgb;
   if(obj==hoverId) E+=hoverK*(.012+.16*pow(1.-max(dot(n,V),0.),2.))*vec3(.6,.85,1.);
   bool metal=f0>.3; vec3 F0=metal?alb*1.4:vec3(f0); float nv=max(dot(n,V),0.); vec3 F=F0+(max(vec3(1.-rough),F0)-F0)*pow(1.-nv,5.); vec3 col=alb*E*(metal?.25:1.); vec3 R=reflect(-V,n);
   if(pat!=9){ // glossy light: the room from the probe, the TV picture itself traced exactly
@@ -112,6 +112,15 @@ void main(){ vec4 m=mats[mat], m2=mats2[mat]; vec3 alb=m.rgb, n=normalize(N), V=
   else if(pat==24){ vec4 a=artT(vec4(.75,0.,1.,.125),U); col=lin(a.rgb)*(1.15+.05*sin(time*50.))*.9; }
   if(obj==PADID) col+=0.;
   o=vec4(max(col,0.)*fadeIn,1); }`;
+
+// First pass: depth only, so the costly shader below runs once per pixel, for the surface you actually see
+export const DEPTH_FS = `#version 300 es
+precision lowp float; void main(){}`;
+
+// The five layers of lamps (neon, neon, lamp, window, fixed lights) folded into one; redrawn a strip at a time, only when a lamp changes
+export const FOLD_FS = `${COMMON}
+in vec2 uv; out vec4 o; uniform sampler2DArray lms; uniform vec3 lamps[5]; uniform float scale[9];
+void main(){ ivec2 q=ivec2(gl_FragCoord.xy); vec3 s=vec3(0); for(int i=4;i<9;i++){ vec3 e=texelFetch(lms,ivec3(q,i),0).rgb; s+=e*e*scale[i]*lamps[i-4]; } o=vec4(s,1); }`;
 
 export const DUST_VS = `${COMMON}
 uniform mat4 vp; uniform float time, px; uniform sampler2D lights; uniform vec3 scr; out vec4 c; out float bl;
@@ -131,4 +140,4 @@ in vec2 uv; out vec4 o; uniform sampler2D hdr, bloom; uniform float time, ev, bl
 vec3 agx(vec3 c){ // AgX (Troy Sobotka), Benjamin Wrensch's polynomial fit
   c=mat3(.842479062253094,.0423282422610123,.0423756549057051,.0784335999999992,.878468636469772,.0784336,.0792237451477643,.0791661274605434,.879142973793104)*c; c=clamp((log2(max(c,1e-10))+12.47393)/16.5,0.,1.); vec3 x2=c*c,x4=x2*x2; c=15.5*x4*x2-40.14*x4*c+31.96*x4-6.868*x2*c+.4298*x2+.1191*c-.00232;
   float l=lum(c); c=pow(max(c,0.),vec3(1.18)); c=l*0.+mix(vec3(lum(c)),c,1.32); c=mat3(1.19687900512017,-.0528968517574562,-.0529716355144438,-.0980208811401368,1.15190312990417,-.0980434501171241,-.0990297440797205,-.0989611768448433,1.15107367264116)*c; return clamp(c,0.,1.); }
-void main(){ vec2 d=uv-.5; float r2=dot(d*vec2(asp,1.),d*vec2(asp,1.)); vec2 ca=d*r2*.0045; vec3 c=vec3(texture(hdr,uv+ca).r,texture(hdr,uv).g,texture(hdr,uv-ca).b); c=mix(c,texture(bloom,uv).rgb,bloomK); c*=ev*mix(1.,.62,smoothstep(.12,.95,r2)); c=agx(c); float g=h12(gl_FragCoord.xy+fract(time)*vec2(311.,173.))-.5; c+=g*.028*(1.-.6*lum(c)); o=vec4(c+(h12(gl_FragCoord.yx+7.)-.5)/255.,1); }`;
+void main(){ vec2 d=uv-.5; float r2=dot(d*vec2(asp,1.),d*vec2(asp,1.)); vec2 ca=d*min(r2,.4)*.0032; vec3 c=vec3(texture(hdr,uv+ca).r,texture(hdr,uv).g,texture(hdr,uv-ca).b); c=mix(c,texture(bloom,uv).rgb,bloomK); c*=ev*mix(1.,.62,smoothstep(.12,1.3,r2)); c=agx(c); float g=h12(gl_FragCoord.xy+fract(time)*vec2(311.,173.))-.5; c+=g*.028*(1.-.6*lum(c)); o=vec4(c+(h12(gl_FragCoord.yx+7.)-.5)/255.,1); }`;

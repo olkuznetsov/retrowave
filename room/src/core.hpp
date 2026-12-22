@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <functional>
 #include <map>
 #include <numeric>
@@ -34,8 +35,9 @@ inline V lerp(V a, V b, float t) { return a + (b - a) * t; }
 inline float clampf(float x, float a, float b) { return x < a ? a : x > b ? b : x; }
 inline float sstep(float a, float b, float x) { float t = clampf((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
 
+// Half the machine by default (THREADS=n to change): a full-tilt bake next to other work once took the whole Mac down
 template <class Fn> void parallel(int n, Fn f, int grain = 1) {
-  static const int T = getenv("THREADS") ? max(1, atoi(getenv("THREADS"))) : max(1u, std::thread::hardware_concurrency() / 2); // half the machine: a full-tilt night bake once froze it std::atomic<int> next{0}; vector<std::thread> th;
+  static const int T = getenv("THREADS") ? max(1, atoi(getenv("THREADS"))) : max(1u, std::thread::hardware_concurrency() / 2); std::atomic<int> next{0}; vector<std::thread> th;
   for (int t = 0; t < T; t++) th.emplace_back([&] { for (;;) { int i = next.fetch_add(grain); if (i >= n) return; for (int k = i; k < min(n, i + grain); k++) f(k); } });
   for (auto &t : th) t.join();
 }

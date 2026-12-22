@@ -73,7 +73,7 @@ export async function createRoom(canvas, { onProgress, onHover, onPick, quality,
     for (const [t, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const s = gl.createShader(t); gl.shaderSource(s, src.replace(/\b(TVG|LCD0|LCD1|LCD2|PADID|MWALD|MLEDR|MSTR2)\b/g, (m) => defs[m])); gl.compileShader(s); gl.attachShader(p, s); p[t] = s; }
     gl.linkProgram(p); return p;
   };
-  const P = { tv: prog(S.QUAD_VS, S.TV_FS), lights: prog(S.QUAD_VS, S.LIGHTS_FS), probe: prog(S.QUAD_VS, S.PROBE_FS), room: prog(S.ROOM_VS, S.ROOM_FS), dust: prog(S.DUST_VS, S.DUST_FS), down: prog(S.QUAD_VS, S.DOWN_FS), up: prog(S.QUAD_VS, S.UP_FS), fin: prog(S.QUAD_VS, S.FINAL_FS) };
+  const P = { tv: prog(S.QUAD_VS, S.TV_FS), lights: prog(S.QUAD_VS, S.LIGHTS_FS), probe: prog(S.QUAD_VS, S.PROBE_FS), depth: prog(S.ROOM_VS, S.DEPTH_FS), fold: prog(S.QUAD_VS, S.FOLD_FS), room: prog(S.ROOM_VS, S.ROOM_FS), dust: prog(S.DUST_VS, S.DUST_FS), down: prog(S.QUAD_VS, S.DOWN_FS), up: prog(S.QUAD_VS, S.UP_FS), fin: prog(S.QUAD_VS, S.FINAL_FS) };
   await new Promise((r) => { setTimeout(r, 0); });
   const U = {};
   for (const [k, p] of Object.entries(P)) {
@@ -93,6 +93,7 @@ export async function createRoom(canvas, { onProgress, onHover, onPick, quality,
   const tvF = fboTex(640, 480, gl.RGBA8, 10, gl.LINEAR_MIPMAP_LINEAR);
   const liF = [fboTex(9, 1, gl.RGBA16F, 1, gl.NEAREST), fboTex(9, 1, gl.RGBA16F, 1, gl.NEAREST)];
   const pbF = fboTex(256, 256, gl.RGBA16F, 7, gl.LINEAR_MIPMAP_LINEAR);
+  const foldF = fboTex(meta.n && !small ? meta.n : 1024, meta.n && !small ? meta.n : 1024, gl.R11F_G11F_B10F); let folded = null; let foldStrip = 8;
   const gameT = tex(gl.TEXTURE_2D, 0); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255])); params(gl.TEXTURE_2D, gl.LINEAR, gl.LINEAR, gl.CLAMP_TO_EDGE);
   const noise = tex(gl.TEXTURE_2D, 0); { const d = new Uint8Array(256 * 256); let s = 1234567; for (let i = 0; i < d.length; i++) { s = (Math.imul(s, 1103515245) + 12345) >>> 0; d[i] = s >>> 24; } gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 256, 256, 0, gl.RED, gl.UNSIGNED_BYTE, d); gl.generateMipmap(gl.TEXTURE_2D); params(gl.TEXTURE_2D, gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR, gl.REPEAT); }
   const art = tex(gl.TEXTURE_2D, 0); const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
@@ -115,11 +116,12 @@ export async function createRoom(canvas, { onProgress, onHover, onPick, quality,
   { const a = new Float32Array(72 * 4); const b = new Float32Array(72 * 4); meta.mats.forEach((m, i) => { a.set([...m.a, m.r], i * 4); b.set([m.s, m.p, 0, 0], i * 4); }); gl.uniform4fv(U.room.mats, a); gl.uniform4fv(U.room.mats2, b); const op = new Float32Array(64 * 3); objs.forEach((x, i) => op.set(x.pos, i * 3)); gl.uniform3fv(U.room.objPos, op); }
   gl.uniform1fv(U.room.lmScale, meta.lm); gl.uniform3fv(U.room.probe0, mm(meta.probes[0])); gl.uniform3fv(U.room.probe1, mm(meta.probes[1])); gl.uniform3fv(U.room.scr, scr);
   gl.uniform3fv(U.room.lo, mm(meta.lo)); gl.uniform3fv(U.room.ext, mm(V.sub(meta.hi, meta.lo))); gl.uniform3fv(U.room.catPos, byName.cat.pos); gl.uniform1i(U.room.catId, id.cat); gl.uniform1i(U.room.tailId, id.tail);
-  for (const [k, names] of Object.entries({ tv: ['game', 'noiseT'], lights: ['tv', 'prev'], probe: ['probes', 'lights'], room: ['lms', 'probe', 'tv', 'art', 'noiseT', 'lights', 'arcT'], dust: ['lights'], down: ['t'], up: ['t'], fin: ['hdr', 'bloom'] })) { gl.useProgram(P[k]); names.forEach((n, i) => { if (U[k][n]) gl.uniform1i(U[k][n], i); }); }
-  gl.useProgram(P.probe); gl.uniform1fv(U.probe.scale, meta.pr);
+  for (const [k, names] of Object.entries({ tv: ['game', 'noiseT'], lights: ['tv', 'prev'], probe: ['probes', 'lights'], room: ['lms', 'probe', 'tv', 'art', 'noiseT', 'lights', 'arcT', 'lampLight'], depth: ['lights'], fold: ['lms'], dust: ['lights'], down: ['t'], up: ['t'], fin: ['hdr', 'bloom'] })) { gl.useProgram(P[k]); names.forEach((n, i) => { if (U[k][n]) gl.uniform1i(U[k][n], i); }); }
+  gl.useProgram(P.probe); gl.uniform1fv(U.probe.scale, meta.pr); gl.useProgram(P.fold); gl.uniform1fv(U.fold.scale, meta.lm);
+  for (const [k, v] of [['lo', mm(meta.lo)], ['ext', mm(V.sub(meta.hi, meta.lo))], ['catPos', byName.cat.pos]]) { gl.useProgram(P.depth); gl.uniform3fv(U.depth[k], v); } gl.uniform1i(U.depth.catId, id.cat); gl.uniform1i(U.depth.tailId, id.tail);
 
   // ---------- size-dependent targets ----------
-  let W = 0; let H = 0; let ms = null; let res = null; let mips = []; let scale = small ? 0.8 : 1; const samples = Math.min(small ? 2 : 4, gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES)?.[0] || 0);
+  let W = 0; let H = 0; let ms = null; let res = null; let mips = []; let scale = small ? 0.8 : 1; let samples = Math.min(small ? 2 : 4, gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES)?.[0] || 0);
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, small ? 1.5 : 1.6) * scale; const w = Math.max(2, Math.round(canvas.clientWidth * dpr)); const h = Math.max(2, Math.round(canvas.clientHeight * dpr)); if (w === W && h === H) return; W = w; H = h; canvas.width = w; canvas.height = h;
     if (ms) { gl.deleteFramebuffer(ms.f); gl.deleteRenderbuffer(ms.c); gl.deleteRenderbuffer(ms.d); [res, ...mips].forEach((x) => { gl.deleteFramebuffer(x.f); gl.deleteTexture(x.t); }); }
@@ -152,7 +154,7 @@ export async function createRoom(canvas, { onProgress, onHover, onPick, quality,
     if (document.hidden) { st.last = now; return; }
     const dt = Math.min(0.1, (now - (st.last || now)) / 1000); st.last = now; st.time += dt; draw(dt);
     // hold the frame rate: trade resolution, not smoothness
-    stats.ms += (dt * 1000 - stats.ms) * 0.05; if (++stats.frames > 90 && !st.locked) { if (stats.ms > 24 && scale > 0.5) { scale *= 0.85; stats.frames = 20; stats.ms = 17; } }
+    stats.ms += (dt * 1000 - stats.ms) * 0.05; if (++stats.frames > 90 && !st.locked) { if (stats.ms > 21 && samples > 2) { samples = 2; W = 0; stats.frames = 30; } else if (stats.ms > 21 && scale > 0.45) { scale *= 0.88; stats.frames = 20; stats.ms = 17; } }
   }
   function draw(dt) {
     resize(); const t = st.time; const ease = (k, v, s) => { st[k] += (v - st[k]) * (1 - Math.exp(-dt * s)); };
@@ -168,11 +170,16 @@ export async function createRoom(canvas, { onProgress, onHover, onPick, quality,
     const lava = [1, 1, 1].map((x) => x * (0.985 + 0.015 * Math.sin(t * 0.7))); const lampC = V.mul([1, 0.60, 0.30], 5 * st.lamp); const moon = [0.42, 0.60, 1.35];
     const cur = liF[st.li]; const nxt = liF[1 - st.li]; st.li = 1 - st.li; gl.useProgram(P.lights); gl.uniform3fv(U.lights.lamps, [...nA, ...nB, ...lampC, ...moon, ...lava]); gl.uniform1f(U.lights.tvGain, TVG); gl.uniform1f(U.lights.ease, 1 - Math.exp(-dt * 26)); bind(0, tvF.t); bind(1, cur.t); quad(P.lights, nxt.f, 9, 1);
     bind(0, prT, gl.TEXTURE_2D_ARRAY); bind(1, nxt.t); quad(P.probe, pbF.f, 256, 256); bind(0, pbF.t); gl.generateMipmap(gl.TEXTURE_2D);
+    // lamps → one light map, 1/8 of it per frame while something is changing (the mains hum of the tubes is left out)
+    const lampsNow = [...V.mul(hue(st.hueA, 0.93), 5.2 * (st.neon > 0.985 ? 0.985 : strike(0, 0))), ...V.mul(hue(st.hueB, 0.95), 4.6 * (st.neon > 0.985 ? 0.985 : strike(1, 4))), ...lampC, ...moon, 1, 1, 1];
+    if (foldStrip >= 8 && (!folded || lampsNow.some((v, i) => Math.abs(v - folded[i]) > 0.004 + 0.012 * Math.abs(folded[i])))) { foldStrip = folded ? 0 : -1; folded = lampsNow; }
+    if (foldStrip < 8) { gl.useProgram(P.fold); gl.uniform3fv(U.fold.lamps, folded); bind(0, lmT, gl.TEXTURE_2D_ARRAY); if (foldStrip < 0) { quad(P.fold, foldF.f, foldF.w, foldF.h); foldStrip = 8; } else { const y = Math.floor(foldF.h / 8); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, y * foldStrip, foldF.w, y); quad(P.fold, foldF.f, foldF.w, foldF.h); gl.disable(gl.SCISSOR_TEST); foldStrip++; } }
     // the room
     cam = camera(dt); gl.bindFramebuffer(gl.FRAMEBUFFER, ms.f); gl.viewport(0, 0, W, H); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.bindVertexArray(vao); bind(0, nxt.t); gl.useProgram(P.depth); gl.uniformMatrix4fv(U.depth.vp, false, cam.vp); gl.uniform1f(U.depth.time, t); gl.uniform1f(U.depth.purr, st.purr); gl.uniform1f(U.depth.tailK, st.tail); gl.colorMask(false, false, false, false); gl.drawElements(gl.TRIANGLES, meta.ni, gl.UNSIGNED_INT, 0); gl.colorMask(true, true, true, true); gl.depthMask(false); gl.depthFunc(gl.LEQUAL);
     gl.useProgram(P.room); const u = U.room; gl.uniformMatrix4fv(u.vp, false, cam.vp); gl.uniform3fv(u.cam, cam.eye); gl.uniform1f(u.time, t); gl.uniform1f(u.purr, st.purr); gl.uniform1f(u.tailK, st.tail); gl.uniform1f(u.tvOn, st.power > 0 ? 1 : 0); gl.uniform1f(u.fadeIn, st.fade); gl.uniform1i(u.hoverId, st.hover); gl.uniform1f(u.hoverK, st.hoverK); gl.uniform3fv(u.neonA, nA); gl.uniform3fv(u.neonB, nB);
-    bind(0, lmT, gl.TEXTURE_2D_ARRAY); bind(1, pbF.t); bind(2, tvF.t); bind(3, art); bind(4, noise); bind(5, nxt.t); bind(6, arcT); gl.bindVertexArray(vao); gl.drawElements(gl.TRIANGLES, meta.ni, gl.UNSIGNED_INT, 0);
-    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); gl.useProgram(P.dust); gl.uniformMatrix4fv(U.dust.vp, false, cam.vp); gl.uniform1f(U.dust.time, t); gl.uniform1f(U.dust.px, H); gl.uniform3fv(U.dust.scr, scr); bind(0, nxt.t); gl.bindVertexArray(empty); gl.drawArrays(gl.POINTS, 0, small ? 90 : 220); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
+    bind(0, lmT, gl.TEXTURE_2D_ARRAY); bind(1, pbF.t); bind(2, tvF.t); bind(3, art); bind(4, noise); bind(5, nxt.t); bind(6, arcT); bind(7, foldF.t); gl.bindVertexArray(vao); gl.drawElements(gl.TRIANGLES, meta.ni, gl.UNSIGNED_INT, 0);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.useProgram(P.dust); gl.uniformMatrix4fv(U.dust.vp, false, cam.vp); gl.uniform1f(U.dust.time, t); gl.uniform1f(U.dust.px, H); gl.uniform3fv(U.dust.scr, scr); bind(0, nxt.t); gl.bindVertexArray(empty); gl.drawArrays(gl.POINTS, 0, small ? 90 : 220); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, ms.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, res.f); gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]);
     let src = res; gl.useProgram(P.down); mips.forEach((m, i) => { gl.useProgram(P.down); gl.uniform2f(U.down.px, 1 / src.w, 1 / src.h); gl.uniform1f(U.down.first, i ? 0 : 1); bind(0, src.t); quad(P.down, m.f, m.w, m.h); src = m; });
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); for (let i = mips.length - 1; i > 0; i--) { const s = mips[i]; const d = mips[i - 1]; gl.useProgram(P.up); gl.uniform2f(U.up.px, 1 / s.w, 1 / s.h); gl.uniform1f(U.up.k, 0.85); bind(0, s.t); quad(P.up, d.f, d.w, d.h); } gl.disable(gl.BLEND);
@@ -213,6 +220,8 @@ export async function createRoom(canvas, { onProgress, onHover, onPick, quality,
     /** Star Kite: input = { x, y, fire, to } while someone is playing, null = attract mode */ arcade(input) { if (input && !st.arcade) kite.start(); if (!input && st.arcade) kite.demo(); st.arcade = input; }, kite,
     /** what not to highlight: the console already open; everything while a game runs */ quiet(all, one) { st.quiet = all; st.noHover = one; setHover(null); },
     /** tests: a fixed moment, drawn now */ still(o) { Object.assign(st, o); st.locked = true; for (let i = 0; i < 40; i++) draw(1 / 30); },
+    /** GPU cost of a frame, ms: draws n frames and waits for them (tests) */
+    bench(n = 12, o = {}) { st.locked = true; if (o.samples !== undefined) samples = o.samples; if (o.scale) scale = o.scale; W = 0; Object.assign(st, o.st); const px = new Uint8Array(4); const wait = () => { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }; draw(0.016); wait(); const from = performance.now(); for (let i = 0; i < n; i++) draw(0.016); wait(); return +((performance.now() - from) / n).toFixed(1); },
     dispose() { st.run = false; for (const [k, f] of Object.entries(ev)) canvas.removeEventListener(k, f); gl.getExtension('WEBGL_lose_context')?.loseContext(); },
   };
 }
