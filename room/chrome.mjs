@@ -7,6 +7,7 @@ export async function launch({ width = 1280, height = 800, dpr = 1, mobile = fal
   const dir = mkdtempSync(join(tmpdir(), 'cdp-'));
   const p = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${dir}`,
     '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--no-first-run', '--mute-audio', '--autoplay-policy=no-user-gesture-required', `--window-size=${width},${height}`, ...flags, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  for (const sig of ['exit', 'SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => { p.kill('SIGKILL'); if (sig !== 'exit') process.exit(1); }); // an interrupted script must not leave a browser running
   const ws = await new Promise((ok, no) => { let b = ''; p.stderr.on('data', d => { b += d; const m = b.match(/ws:\/\/[^\s]+/); if (m) ok(m[0]); }); setTimeout(() => no(new Error('no chrome ' + b)), 20000); });
   const port = new URL(ws).port;
   const page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(x => x.type === 'page');
