@@ -179,7 +179,7 @@ export async function createRoom(canvas, { onProgress, onHover, onPick, quality,
   // ---------- the cat's mind ----------
   // Asleep until you come close; then it opens its eyes, turns its head and watches the cursor. Ears twitch in its sleep.
   function catPose(dt) {
-    const p = screenPos('cathead'); const b = canvas.getBoundingClientRect(); const dx = p ? (st.mx * 0.5 + 0.5) - p[0] / b.width : 0; const dy = p ? (st.my * 0.5 + 0.5) - p[1] / b.height : 0;
+    const p = screenPos('cathead'); const b = canvas.getBoundingClientRect(); const dx = p ? ((st.fx ?? 0) * 0.5 + 0.5) - p[0] / b.width : 0; const dy = p ? ((st.fy ?? 0) * 0.5 + 0.5) - p[1] / b.height : 0;
     const near = st.pointer && Math.hypot(dx * b.width / b.height, dy) < 0.13; if ((near || st.catHover) && !st.quiet) st.awakeEnd = st.time + 3.2; if (st.purrT > 0) st.awakeEnd = Math.max(st.awakeEnd, st.time + 1.5);
     const awake = st.time < st.awakeEnd ? 1 : 0; const go = (k, v, s) => { st[k] += (v - st[k]) * (1 - Math.exp(-dt * s)); };
     if (st.time > st.blinkAt) { st.blink = 0.16; st.blinkAt = st.time + 2.2 + Math.random() * 4; } st.blink = Math.max(0, st.blink - dt); if (st.time > st.earAt) { st.ear = 0.34; st.earSide = Math.random() < 0.5 ? 1 : -1; st.earAt = st.time + 4 + Math.random() * 7; } st.ear = Math.max(0, st.ear - dt);
@@ -249,20 +249,23 @@ export async function createRoom(canvas, { onProgress, onHover, onPick, quality,
     return best === 'tail' || best === 'cathead' ? 'cat' : best;
   }
   function screenPos(name) { if (!cam) return null; const o = byName[name]; const p = [(o.lo[0] + o.hi[0]) / 2, o.hi[1], (o.lo[2] + o.hi[2]) / 2]; const m = cam.vp; const w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15]; const b = canvas.getBoundingClientRect(); return [((m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]) / w * 0.5 + 0.5) * b.width, (0.5 - (m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]) / w * 0.5) * b.height]; }
-  let down = null;
+  let down = null; let held = 0; // touch: where the head was turned when the finger landed
   const ev = {
-    pointermove: (e) => { const b = canvas.getBoundingClientRect(); st.mx = (e.clientX - b.left) / b.width * 2 - 1; st.my = (e.clientY - b.top) / b.height * 2 - 1; st.pointer = true; if (e.pointerType === 'touch') return; const n = pick(e.clientX, e.clientY); setHover(n); onHover?.(n); },
-    pointerdown: (e) => { down = [e.clientX, e.clientY]; }, pointerup: (e) => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 9) onPick?.(pick(e.clientX, e.clientY)); down = null; },
-    wheel: (e) => { e.preventDefault(); st.zoomT = clamp(st.zoomT - e.deltaY * 0.0012, 0, 1); }, pointerleave: () => { st.mx = st.my = 0; st.pointer = false; setHover(null); onHover?.(null); },
+    pointermove: (e) => { const b = canvas.getBoundingClientRect(); st.fx = (e.clientX - b.left) / b.width * 2 - 1; st.fy = (e.clientY - b.top) / b.height * 2 - 1; st.pointer = true;
+      // a finger drags the room itself, and the view stays where it was left; the arcade's game needs a still head
+      if (e.pointerType === 'touch') { st.touch = true; if (down && !st.arcade) st.mx = clamp(held - (e.clientX - down[0]) / b.width * 2.2, -1.25, 1.25); return; }
+      st.mx = (e.clientX - b.left) / b.width * 2 - 1; st.my = (e.clientY - b.top) / b.height * 2 - 1; const n = pick(e.clientX, e.clientY); setHover(n); onHover?.(n); },
+    pointerdown: (e) => { down = [e.clientX, e.clientY]; held = st.mx; }, pointerup: (e) => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 9) onPick?.(pick(e.clientX, e.clientY)); down = null; },
+    wheel: (e) => { e.preventDefault(); st.zoomT = clamp(st.zoomT - e.deltaY * 0.0012, 0, 1); }, pointerleave: (e) => { if (e.pointerType !== 'touch') st.mx = st.my = 0; st.pointer = false; setHover(null); onHover?.(null); },
   };
   for (const [k, f] of Object.entries(ev)) canvas.addEventListener(k, f, { passive: k !== 'wheel' });
   function setHover(n) { st.catHover = n === 'cat'; if (n && n !== 'cat' && n !== 'tv' && n !== 'window' && n !== st.noHover && !st.quiet) { st.hover = id[n]; st.hoverT = 1; } else st.hoverT = 0; }
 
   const VIEWS = {
     intro: { eye: [0.55, 1.42, 2.4], target: [0, 1.05, -1.6], fov: 52, k: 9 }, sofa: { eye: [0, 1.24, 2.2], target: [0, 1.06, -1.6], fov: 47, k: 1.5 }, tv: { eye: [0, 0.93, -0.02], target: [0, 0.885, -1.5], fov: 34, k: 1.9, par: 0.35, ev: 2.2 },
-    play: { eye: [0, 0.99, 0.62], target: [0, 0.925, -1.5], fov: 34, k: 1.7, par: 0.5, ev: 2.4 }, cat: { eye: [-0.40, 1.40, -0.88], target: [-0.09, 1.265, -1.6], fov: 31, k: 1.9, par: 0.35, ev: 2.7 }, arcade: { eye: [1.255, 1.36, -0.345], target: [1.82, 1.19, -1.075], fov: 40, k: 2, par: 0.4, ev: 2.7 }, window: { eye: [-0.75, 1.45, -0.35], target: [-2.5, 1.5, -0.72], fov: 46, k: 1.6, par: 0.8, ev: 3.2 }, cinema: { eye: [-0.95, 0.98, 1.1], target: [0.12, 0.86, -1.5], fov: 40, k: 1.6, par: 0.6 },
+    hand: { eye: [0, 0.70, -0.2], target: [0, 0.62, -1.5], fov: 34, k: 1.9, par: 0.3, ev: 2.3 }, side: { eye: [0, 0.90, -0.33], target: [0, 0.875, -1.5], fov: 34, k: 1.9, par: 0.3, ev: 2.2 }, play: { eye: [0, 0.99, 0.62], target: [0, 0.925, -1.5], fov: 34, k: 1.7, par: 0.5, ev: 2.4 }, cat: { eye: [-0.40, 1.40, -0.88], target: [-0.09, 1.265, -1.6], fov: 31, k: 1.9, par: 0.35, ev: 2.7 }, arcade: { eye: [1.255, 1.36, -0.345], target: [1.82, 1.19, -1.075], fov: 40, k: 2, par: 0.4, ev: 2.7 }, window: { eye: [-0.75, 1.45, -0.35], target: [-2.5, 1.5, -0.72], fov: 46, k: 1.6, par: 0.8, ev: 3.2 }, cinema: { eye: [-0.95, 0.98, 1.1], target: [0.12, 0.86, -1.5], fov: 40, k: 1.6, par: 0.6 },
   };
-  function fly(name, over) { let v = VIEWS[name]; if (!v) { const o = byName[name]; const c = V.mul(V.add(o.lo, o.hi), 0.5); const size = Math.max(o.hi[0] - o.lo[0], (o.hi[1] - o.lo[1]) * 1.25); const d = size * (name === 'arcade' ? 1.25 : 2.35) + 0.14; const side = clamp(-c[0] * 0.55, -0.5, 0.5); const dir = V.norm([side, name.startsWith('gb') ? 0.12 : name === 'arcade' ? 0.12 : 0.62, 1]); v = { eye: V.add(c, V.mul(dir, d)), target: V.add(c, [size * (W > H ? 0.42 : 0), W > H ? 0 : -size * 0.55, 0]), fov: 38, k: 2.3, par: 0.5, ev: name === 'arcade' ? 2.8 : name === 'lava' ? 2.4 : name.startsWith('gb') ? 3.4 : 4.4 }; } v = { ...v, ...over }; st.eyeT = v.eye; st.targetT = v.target; st.fovT = v.fov; st.k = v.k; st.parT = v.par ?? 1; st.evT = v.ev ?? 2.6; st.zoomT = 0; if (v.cut) { st.eye = v.eye; st.target = v.target; st.fov = v.fov; st.par = st.parT; st.ev = st.evT; } }
+  function fly(name, over) { let v = VIEWS[name]; if (!v) { const o = byName[name]; const c = V.mul(V.add(o.lo, o.hi), 0.5); const size = Math.max(o.hi[0] - o.lo[0], (o.hi[1] - o.lo[1]) * 1.25); const d = size * (name === 'arcade' ? 1.25 : 2.35) + 0.14; const side = clamp(-c[0] * 0.55, -0.5, 0.5); const dir = V.norm([side, name.startsWith('gb') ? 0.12 : name === 'arcade' ? 0.12 : 0.62, 1]); v = { eye: V.add(c, V.mul(dir, d)), target: V.add(c, [size * (W > H ? 0.42 : 0), W > H ? 0 : -size * 0.55, 0]), fov: 38, k: 2.3, par: 0.5, ev: name === 'arcade' ? 2.8 : name === 'lava' ? 2.4 : name.startsWith('gb') ? 3.4 : 4.4 }; } v = { ...v, ...over }; st.eyeT = v.eye; st.targetT = v.target; st.fovT = v.fov; st.k = v.k; st.parT = v.par ?? 1; st.evT = v.ev ?? 2.6; st.zoomT = 0; if (st.touch) st.mx = st.my = 0; if (v.cut) { st.eye = v.eye; st.target = v.target; st.fov = v.fov; st.par = st.parT; st.ev = st.evT; } }
 
   fly('intro', { cut: true });
   onProgress?.(1); requestAnimationFrame(frame);

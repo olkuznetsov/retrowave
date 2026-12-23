@@ -80,6 +80,9 @@
       padding-bottom: env(safe-area-inset-bottom);
     }
 
+    /* Upright there is spare height: the picture starts below the quick bar, not under it */
+    @media (orientation: portrait) { .phone #game { padding-top: calc(env(safe-area-inset-top) + 52px); } }
+
     /* Tap-to-start overlay — iOS needs user gesture BEFORE emulator loads to unlock AudioContext */
     #tap-overlay {
       position: fixed;

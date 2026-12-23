@@ -1,0 +1,22 @@
+.pad { --b: min(58px, 15vw); position: absolute; left: calc(env(safe-area-inset-left) + 14px); right: calc(env(safe-area-inset-right) + 14px); bottom: calc(env(safe-area-inset-bottom) + 74px); display: grid; grid-template-columns: auto 1fr auto; align-items: center; row-gap: 18px; touch-action: none; pointer-events: none; }
+.pad button, .cross { pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.pad button { width: var(--b); height: var(--b); padding: 0; border: 1px solid rgba(255, 214, 240, 0.4); border-radius: 50%; background: rgba(44, 30, 68, 0.78); color: rgba(255, 240, 252, 0.92); font: 600 1.25rem var(--font-heading); }
+.pad button[data-on] { background: rgba(255, 79, 168, 0.6); border-color: #ffd3f0; }
+.top { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 10px; margin-bottom: -22px; }
+.pad .top button, .pad .mid button { width: auto; min-width: 62px; height: 36px; padding: 0 14px; border-radius: 10px; font-size: 0.95rem; }
+.cross { grid-column: 1; position: relative; width: calc(var(--b) * 2.6); aspect-ratio: 1; }
+.cross i { position: absolute; width: 34%; height: 34%; background: rgba(44, 30, 68, 0.78); border: 1px solid rgba(255, 214, 240, 0.4); }
+.cross::before { content: ''; position: absolute; inset: 33%; background: rgba(44, 30, 68, 0.78); }
+.up { left: 33%; top: 0; border-radius: 9px 9px 0 0; border-bottom: 0 !important; } .down { left: 33%; bottom: 0; border-radius: 0 0 9px 9px; border-top: 0 !important; }
+.left { left: 0; top: 33%; border-radius: 9px 0 0 9px; border-right: 0 !important; } .right { right: 0; top: 33%; border-radius: 0 9px 9px 0; border-left: 0 !important; }
+.cross[data-dir~='4'] .up, .cross[data-dir~='5'] .down, .cross[data-dir~='6'] .left, .cross[data-dir~='7'] .right { background: rgba(255, 79, 168, 0.6); }
+.cross i::after { content: ''; position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; margin: -4px; border: solid rgba(255, 240, 252, 0.8); border-width: 2px 0 0 2px; }
+.up::after { transform: rotate(45deg); } .right::after { transform: rotate(135deg); } .down::after { transform: rotate(225deg); } .left::after { transform: rotate(-45deg); }
+.face { grid-column: 3; display: grid; gap: 8px; }
+.mid { grid-column: 1 / -1; display: flex; justify-content: center; gap: 14px; }
+/* On its side: the TV in the middle, a thumb on each edge */
+@media (orientation: landscape) {
+  .pad { --b: min(54px, 15vh); bottom: calc(env(safe-area-inset-bottom) + 14px); row-gap: 10px; }
+  .top { margin-bottom: 0; }
+  .mid { grid-column: 2; grid-row: 2; align-self: end; }
+}

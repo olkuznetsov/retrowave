@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef } from 'react';
-import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, useLocation, useNavigationType } from 'react-router-dom';
 import { track } from './lib/track';
 import { AuthProvider } from './context/AuthContext';
 import { MusicProvider } from './context/MusicContext';
@@ -24,10 +24,18 @@ function PageViews() {
   return null;
 }
 
+// A new page starts at its top (Back returns to where you were). Picking a game in a console's list is not a new page
+function TopOfPage() {
+  const page = useLocation().pathname.split('/').slice(0, 3).join('/'); const how = useNavigationType(); const last = useRef(page);
+  useEffect(() => { if (page === last.current) return; last.current = page; if (how !== 'POP') window.scrollTo(0, 0); }, [page, how]);
+  return null;
+}
+
 export default function App() {
   return (
     <BrowserRouter>
       <PageViews />
+      <TopOfPage />
       <AuthProvider>
         <MusicProvider>
             <Suspense fallback={null}>

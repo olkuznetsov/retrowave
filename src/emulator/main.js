@@ -34,6 +34,7 @@ if (params.get('tv')) {
   };
 }
 const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+if (isMobile && !params.get('tv')) document.documentElement.classList.add('phone');
 const consoleId = params.get('console');
 // "Your own ROM" (?own=1): the player picks a file here; the game id comes from its name and size
 const isOwn = params.get('own') === '1';
@@ -309,7 +310,7 @@ function mobileHints() {
 
 async function onGameStart() {
   setUpCrtAndRewind();
-  if (isMobile) {
+  if (isMobile && !params.get('tv')) {
     setUpMobileBar();
     mobileHints();
   }
@@ -609,7 +610,7 @@ window.addEventListener('unhandledrejection', (e) => {
 // Mobile waits for a tap (unlocks iOS audio) before loading EmulatorJS; desktop starts at once
 function tapToPlay() {
   document.getElementById('overlay-title').textContent = gameName;
-  if (!isMobile) {
+  if (!isMobile || params.get('tv')) {
     overlay.classList.add('hidden');
     startEmulator();
     return;

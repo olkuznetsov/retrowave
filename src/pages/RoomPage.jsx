@@ -4,10 +4,13 @@ import { getConsole, getGamesForConsole } from '../data/consoles';
 import { formatSize } from '../lib/download';
 import * as sound from '../room/sound';
 import { t, count, describe, lang } from '../i18n';
+import TouchPad from '../room/TouchPad';
 import styles from './RoomPage.module.css';
 
 const CONSOLES = ['nes', 'snes', 'genesis', 'ps1', 'gb', 'gbc', 'gba'];
 const TOUCH = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+// A phone held upright: the TV in the upper half, room for thumbs below. On its side: the TV between the thumbs
+const playView = () => (!TOUCH ? 'play' : window.innerHeight > window.innerWidth ? 'hand' : 'side');
 const HUES = [[0.93, 0.075], [0.5, 0.9], [0.03, 0.55], [0.76, 0.48], [0.35, 0.13]]; // pairs for the two neon tubes
 
 const playerUrl = (consoleData, game) => `/emulator.html?${new URLSearchParams({
@@ -29,7 +32,7 @@ export default function RoomPage() {
   const stop = useCallback(() => { room.current?.setSource(null); sound.duckRain(false); setPlaying(null); setLoadingText(null); room.current?.fly('sofa'); }, []);
   // Keys belong to the game: EmulatorJS listens on its own element, so that is what must have the focus — not just the frame
   const focusGame = useCallback(() => { const w = frame.current?.contentWindow; w?.focus(); w?.EJS_emulator?.elements?.parent?.focus(); }, []);
-  const nextView = useCallback(() => { const order = ['play', 'tv', 'cinema', 'sofa']; const n = (live.current.view + 1) % order.length; setView(n); room.current?.fly(order[n]); focusGame(); }, [focusGame]);
+  const nextView = useCallback(() => { const order = TOUCH ? [playView(), 'sofa'] : ['play', 'tv', 'cinema', 'sofa']; const n = (live.current.view + 1) % order.length; setView(n); room.current?.fly(order[n]); focusGame(); }, [focusGame]);
 
   const pick = useCallback((name) => {
     const r = room.current; if (!r) return; setHint(false);
@@ -95,10 +98,13 @@ export default function RoomPage() {
     return () => { r.arcade(null); r.quiet(false); r.fly('sofa'); window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); el.removeEventListener('pointerdown', drag); el.removeEventListener('pointermove', drag); window.removeEventListener('pointerup', up); };
   }, [arcade]);
 
+  const input = useCallback((id, value) => { try { frame.current?.contentWindow?.EJS_emulator?.gameManager?.simulateInput(0, id, value); } catch { /* the player is closing */ } }, []);
+  const busy = TOUCH && (playing || arcade); // a phone in a game: only what the game needs
+
   function play(consoleId, game) {
-    if (TOUCH || getConsole(consoleId).threads) { navigate(`/play/${consoleId}/${game.id}`); return; } // phones play full screen
+    if (getConsole(consoleId).threads) { navigate(`/play/${consoleId}/${game.id}`); return; }
     setPicked(null); setView(0); setLoadingText(t('Loading game…')); setPlaying({ consoleId, game }); sound.tvOn(); sound.duckRain(true);
-    room.current.power(true); room.current.static(1.2); room.current.fly('play');
+    room.current.power(true); room.current.static(1.2); room.current.fly(playView());
   }
 
   // The player runs in a small hidden frame; its picture is what the TV shows, its keys are the game's keys
@@ -110,14 +116,18 @@ export default function RoomPage() {
     // Clicked the room, a button, another window? The next key still reaches the game, and the focus goes back to it
     const forward = (e) => { const el = f.contentWindow?.EJS_emulator?.elements?.parent; if (!el || e.code === 'Escape' || e.code === 'KeyC' || e.metaKey || e.ctrlKey) return; e.preventDefault(); focusGame(); el.dispatchEvent(new f.contentWindow.KeyboardEvent(e.type, { key: e.key, code: e.code, keyCode: e.keyCode, which: e.keyCode, bubbles: true })); };
     const refocus = () => setTimeout(focusGame, 0);
+    // iPhone: sound may only start inside a touch, and the touches land here, not in the player's frame
+    const wake = () => { try { const a = f.contentWindow?.EJS_emulator?.Module?.AL?.currentCtx?.audioCtx; if (a && a.state !== 'running') a.resume(); } catch { /* not loaded yet */ } };
+    const turned = () => { if (TOUCH && live.current.view === 0) room.current?.fly(playView()); };
+    window.addEventListener('pointerup', wake, true); window.addEventListener('pointerdown', wake, true); window.addEventListener('resize', turned);
     window.addEventListener('keydown', forward); window.addEventListener('keyup', forward); window.addEventListener('pointerup', refocus); window.addEventListener('focus', refocus);
     const poll = setInterval(() => {
       const w = f.contentWindow; const e = w?.EJS_emulator; if (!e) return;
       if (e.failedToStart) { setLoadingText(t('The game did not start')); clearInterval(poll); return; }
-      if (e.started && !started) { started = true; const c = w.document.querySelector('canvas'); room.current?.setSource(() => c); setLoadingText(null); setKeys(true); setTimeout(() => setKeys(false), 12000); focusGame(); clearInterval(poll); return; }
+      if (e.started && !started) { started = true; const c = w.document.querySelector('canvas'); room.current?.setSource(() => c); setLoadingText(null); setKeys(!TOUCH); setTimeout(() => setKeys(false), 12000); focusGame(); clearInterval(poll); return; }
       const text = w.document.querySelector('.ejs_loading_text')?.innerText; if (text) setLoadingText(text);
     }, 150);
-    return () => { clearInterval(poll); f.removeEventListener('load', onLoad); window.removeEventListener('keydown', forward); window.removeEventListener('keyup', forward); window.removeEventListener('pointerup', refocus); window.removeEventListener('focus', refocus); };
+    return () => { clearInterval(poll); f.removeEventListener('load', onLoad); window.removeEventListener('keydown', forward); window.removeEventListener('keyup', forward); window.removeEventListener('pointerup', refocus); window.removeEventListener('focus', refocus); window.removeEventListener('pointerup', wake, true); window.removeEventListener('pointerdown', wake, true); window.removeEventListener('resize', turned); };
   }, [playing, stop, nextView, focusGame]);
 
   const cd = picked && getConsole(picked); const games = cd ? getGamesForConsole(picked) : [];
@@ -138,7 +148,7 @@ export default function RoomPage() {
         <>
           <Link to="/" className={styles.logo}>← RetroWave</Link>
           {hoverName && <div ref={label} className={styles.tag}>{hoverName}{CONSOLES.includes(hover) && <small>{count(getGamesForConsole(hover).length, 'game')}</small>}</div>}
-          {hint && !picked && !playing && !arcade && <p className={styles.hint}>{t('Pick a console — the game will run on the TV')}</p>}
+          {hint && !picked && !playing && !arcade && <p className={styles.hint}>{TOUCH ? t('Tap a console to play it on the TV. Drag to look around') : t('Pick a console — the game will run on the TV')}</p>}
           {cd && (
             <aside className={styles.panel} aria-label={cd.name}>
               <header><div><h1>{cd.name}</h1><span>{cd.manufacturer} · {cd.year}</span></div><button type="button" onClick={back} aria-label={t('Close')}>✕</button></header>
@@ -154,16 +164,18 @@ export default function RoomPage() {
             </aside>
           )}
           {playing && keys && !loadingText && <p className={styles.keys}><kbd>← ↑ ↓ →</kbd> <kbd>Z</kbd> <kbd>X</kbd> <kbd>A</kbd> <kbd>S</kbd> · <kbd>Enter</kbd> Start · <kbd>V</kbd> Select</p>}
+          {playing && TOUCH && !loadingText && <TouchPad key={playing.game.id} consoleId={playing.consoleId} onInput={input} />}
           {playing && loadingText && <p className={styles.loading}>{loadingText}</p>}
           {arcade && <p className={styles.keys}>{TOUCH ? t('Drag to fly — stars throw themselves, the tail cuts') : t('Arrows to fly, Space to throw stars. Swing the tail — it cuts!')}</p>}
-          <nav className={`${styles.tools} ${cd ? styles.under : ''}`}>
-            {arcade && <button type="button" onClick={() => setArcade(false)}><kbd>Esc</kbd>{t('Step away')}</button>}
-            {playing && <button type="button" onClick={stop}><kbd>Esc</kbd>{t('Turn off')}</button>}
-            {playing && <button type="button" onClick={nextView}><kbd>C</kbd>{t('Camera')}</button>}
-            <button type="button" aria-pressed={lamp} onClick={() => { sound.click(); setLamp(!lamp); }}>{t('Lamp')}</button>
-            <button type="button" onClick={() => { sound.click(); setNeon((neon + 1) % HUES.length); }}>{t('Neon')}</button>
-            <button type="button" aria-pressed={rain} onClick={() => { sound.setRain(!rain); setRain(!rain); }}>{t('Rain')}</button>
-            <button type="button" aria-pressed={lite} title={t('For a busy or older computer: a simpler picture, a faster game')} onClick={() => { sound.click(); setLite(!lite); }}>{t('Lighter graphics')}</button>
+          <nav className={`${styles.tools} ${cd ? styles.under : ''} ${busy ? styles.busy : ''}`}>
+            {arcade && <button type="button" onClick={() => setArcade(false)}>{!TOUCH && <kbd>Esc</kbd>}{t('Step away')}</button>}
+            {playing && <button type="button" onClick={stop}>{!TOUCH && <kbd>Esc</kbd>}{t('Turn off')}</button>}
+            {playing && <button type="button" onClick={nextView}>{!TOUCH && <kbd>C</kbd>}{t('Camera')}</button>}
+            {playing && TOUCH && <Link to={`/play/${playing.consoleId}/${playing.game.id}`}>{t('Full screen')}</Link>}
+            {!(TOUCH && playing) && <button type="button" aria-pressed={lamp} onClick={() => { sound.click(); setLamp(!lamp); }}>{t('Lamp')}</button>}
+            {!busy && <button type="button" onClick={() => { sound.click(); setNeon((neon + 1) % HUES.length); }}>{t('Neon')}</button>}
+            {!busy && <button type="button" aria-pressed={rain} onClick={() => { sound.setRain(!rain); setRain(!rain); }}>{t('Rain')}</button>}
+            {!busy && <button type="button" aria-pressed={lite} title={t('For a busy or older computer: a simpler picture, a faster game')} onClick={() => { sound.click(); setLite(!lite); }}>{t('Lighter graphics')}</button>}
           </nav>
         </>
       )}
