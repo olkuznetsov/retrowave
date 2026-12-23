@@ -116,7 +116,7 @@ export default function Navbar({ onLoginClick }) {
 
           {open && query.length >= 2 && results.length === 0 && (
             <div className={styles.dropdown}>
-              <div className={styles.noResults}>No games found for "{query}"</div>
+              <div className={styles.noResults}>{t('No games found for')} “{query}”</div>
             </div>
           )}
         </div>

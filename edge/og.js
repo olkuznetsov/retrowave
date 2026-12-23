@@ -25,7 +25,7 @@ export async function metaFor(url) {
     return {
       title: 'The 3D room — play retro games on a CRT TV · RetroWave',
       ogTitle: 'RetroWave: the room',
-      description: 'A night room with retro consoles, a CRT TV and a cat asleep on it. Pick a console: the game runs on the TV and its light fills the room. In your browser, nothing to install.',
+      description: 'A night room with retro consoles, a CRT TV and a cat asleep on it. Pick a console: the game runs on the TV. In your browser, nothing to install.',
       image: `${url.origin}/room3d/og.jpg`,
       imageWide: true,
       imageAlt: 'A dark room lit by a neon sign, a CRT TV and an arcade machine',

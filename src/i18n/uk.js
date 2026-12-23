@@ -179,6 +179,7 @@ export default {
   'Mute ambient music': 'Вимкнути фонову музику',
   'Play ambient music': 'Увімкнути фонову музику',
   'Volume': 'Гучність',
+  'No games found for': 'Немає ігор за запитом',
   'Remove from favorites': 'Прибрати з обраного',
   'Add to favorites': 'Додати в обране',
   'Your own ROM': 'Ваш ROM',

@@ -21,6 +21,20 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="RetroWave" />
 
+    <!-- The app's script didn't arrive (a bad connection, a deploy under way): try again by itself, three times; then say so -->
+    <script>
+      addEventListener('error', function (e) {
+        var el = e.target, k = 'retrowave:retry';
+        if (!el || el.tagName !== 'SCRIPT' || el.type !== 'module') return;
+        var last = [0, 0];
+        try { last = JSON.parse(sessionStorage.getItem(k)) || last; } catch { /* first time */ }
+        var n = Date.now() - last[1] < 60000 ? last[0] + 1 : 1;
+        try { sessionStorage.setItem(k, JSON.stringify([n, Date.now()])); } catch { n = 9; }
+        if (n <= 3) return setTimeout(function () { location.reload(); }, n * 2000);
+        document.getElementById('root').innerHTML = '<p style="margin:30vh 24px 0;text-align:center;color:#f3e9ff;font:18px/1.5 sans-serif">Сайт не завантажився. Оновіть сторінку за хвилину.<br>The site didn’t load. Refresh the page in a minute.</p>';
+      }, true);
+    </script>
+
     <!-- Link previews (source: design/og-image.html, `npm run render:images`) -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="RetroWave" />

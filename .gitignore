@@ -29,3 +29,6 @@ npm-debug.log*
 
 # Wrangler
 .wrangler/
+
+# scripts/deploy-site.mjs: the last builds' scripts and the pages that are up
+.deploy/

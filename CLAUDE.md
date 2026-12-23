@@ -150,12 +150,12 @@ npm run dev
 
 ## Deploy
 ```bash
-npm run deploy          # build + Pages + Workers mirror
-npm run deploy:pages    # only Pages (dist must be built)
-npm run deploy:mirror   # only Workers mirror (wrangler.mirror.jsonc)
+npm run deploy          # build + Pages + Workers mirror, ~2–3 min (scripts/deploy-site.mjs)
 npm run deploy:api      # retrowave-api Worker (cloud saves)
 npm run deploy:rules    # Firestore rules (needs `npx firebase-tools login` once)
 ```
+- Two steps on purpose: new files under the old pages, a minute later the new pages. In one step the page was blank for some
+  seconds after a deploy. Never call `wrangler deploy` / `wrangler pages deploy` for the site directly. State: `.deploy/` (gitignored).
 - The mirror serves the same `dist` as Workers static assets with SPA fallback.
 - No `_redirects` file: Workers rejects `/* /index.html 200` as an infinite loop, and Pages
   already falls back to index.html for SPAs when there's no 404.html.
