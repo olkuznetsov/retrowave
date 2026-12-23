@@ -66,15 +66,19 @@ mkdirSync(live, { recursive: true });
 for (const f of pagesIn(dist)) clone(join(dist, f), join(live, f));
 rmSync(stage, { recursive: true, force: true });
 
-await sleep(10_000);
+// Done only when both addresses serve these very pages (the old ones can stay up for another minute) and every script
+const same = async (host, page) => (await (await fetch(`${host}/${page.replace(/(index)?\.html$/, '')}?t=${Date.now()}`)).text()) === readFileSync(join(dist, page), 'utf8');
 const bad = [];
 for (const host of HOSTS) {
-  const page = await (await fetch(`${host}/?t=${Date.now()}`)).text();
-  if (!page.includes(build)) console.log(`  ${host} still serves the last page: give it a few seconds`);
+  for (const page of ['index.html', 'emulator.html']) {
+    let ok = false;
+    for (let i = 0; i < 24 && !(ok = await same(host, page)); i++) await sleep(5000);
+    if (!ok) bad.push(`${host}: ${page} is still not this build's after 2 minutes`);
+  }
   await Promise.all(scriptsIn(join(dist, 'assets')).map(async (f) => {
     const r = await fetch(`${host}/assets/${f}`, { method: 'HEAD' });
     if (!r.ok || /html/.test(r.headers.get('content-type') ?? '')) bad.push(`${host}/assets/${f} (${r.status} ${r.headers.get('content-type')})`);
   }));
 }
-if (bad.length) { console.error(`BROKEN:\n  ${bad.join('\n  ')}`); process.exit(1); }
-console.log(`both addresses answer with every file of build ${build}`);
+if (bad.length) { console.error(`NOT RIGHT:\n  ${bad.join('\n  ')}`); process.exit(1); }
+console.log(`both addresses serve the pages and every script of build ${build}`);
