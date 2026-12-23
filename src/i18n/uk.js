@@ -55,6 +55,7 @@ export default {
   'The game did not start': 'Гра не запустилася',
   "This browser can't draw the room": 'Цей браузер не може намалювати кімнату',
   'It needs WebGL 2. Everything else on the site works as usual.': 'Потрібен WebGL 2. Решта сайту працює як завжди.',
+  'If it worked before, close the browser completely and open it again.': 'Якщо раніше працювало, повністю закрийте браузер і відкрийте знову.',
   'Back to the consoles': 'До консолей',
   'Tap a console to play it on the TV. Drag to look around': 'Торкніться консолі, щоб грати на телевізорі. Проведіть пальцем, щоб озирнутися',
   'Pick a console — the game will run on the TV': 'Оберіть консоль — гра піде на телевізорі',

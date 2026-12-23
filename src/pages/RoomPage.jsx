@@ -162,7 +162,7 @@ export default function RoomPage() {
 
   if (failed) {
     return (
-      <div className={styles.fail}><h1>{t("This browser can't draw the room")}</h1><p>{t('It needs WebGL 2. Everything else on the site works as usual.')}</p><Link to="/" className={styles.big}>{t('Back to the consoles')}</Link></div>
+      <div className={styles.fail}><h1>{t("This browser can't draw the room")}</h1><p>{t('It needs WebGL 2. Everything else on the site works as usual.')}</p><p>{t('If it worked before, close the browser completely and open it again.')}</p><Link to="/" className={styles.big}>{t('Back to the consoles')}</Link></div>
     );
   }
   return (
