@@ -1,12 +1,17 @@
 .container {
-  position: fixed;
-  bottom: var(--space-lg);
-  right: var(--space-lg);
-  z-index: 90;
   display: flex;
   align-items: center;
   gap: var(--space-sm);
 }
+
+.floating {
+  position: fixed;
+  bottom: var(--space-lg);
+  right: var(--space-lg);
+  z-index: 90;
+}
+
+.inHeader { display: none; }
 
 .toggleBtn {
   width: 44px;
@@ -60,3 +65,11 @@
   cursor: pointer;
   box-shadow: 0 0 8px var(--ffx-glow);
 }
+
+/* Same breakpoint as the header's phone layout (Navbar.module.css) */
+@media (max-width: 900px) {
+  .floating { display: none; }
+  .inHeader { display: flex; flex-direction: row-reverse; order: 2; margin-left: auto; margin-right: var(--space-sm); }
+  .inHeader .toggleBtn { width: 40px; height: 40px; border-radius: var(--radius-sm); background: transparent; backdrop-filter: none; box-shadow: none; }
+}
+@media (max-width: 359px) { .inHeader .volumeSlider { display: none; } }

@@ -138,7 +138,7 @@ export default function RoomPage() {
         <>
           <Link to="/" className={styles.logo}>← RetroWave</Link>
           {hoverName && <div ref={label} className={styles.tag}>{hoverName}{CONSOLES.includes(hover) && <small>{count(getGamesForConsole(hover).length, 'game')}</small>}</div>}
-          {hint && !picked && !playing && !arcade && <p className={styles.hint}>{t('Pick a console — the game will run on the TV and light the room')}</p>}
+          {hint && !picked && !playing && !arcade && <p className={styles.hint}>{t('Pick a console — the game will run on the TV')}</p>}
           {cd && (
             <aside className={styles.panel} aria-label={cd.name}>
               <header><div><h1>{cd.name}</h1><span>{cd.manufacturer} · {cd.year}</span></div><button type="button" onClick={back} aria-label={t('Close')}>✕</button></header>

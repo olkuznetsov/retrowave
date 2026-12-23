@@ -169,7 +169,9 @@ export async function createRoom(canvas, { onProgress, onHover, onPick, quality,
     st.eye = V.mix(st.eye, st.eyeT || st.eye, a); st.target = V.mix(st.target, st.targetT || st.target, a); st.fov += (st.fovT - st.fov) * a; st.par += (st.parT - st.par) * a; st.zoom += (st.zoomT - st.zoom) * (1 - Math.exp(-dt * 5));
     st.px += (st.mx - st.px) * (1 - Math.exp(-dt * 3)); st.py += (st.my - st.py) * (1 - Math.exp(-dt * 3));
     const d = V.sub(st.target, st.eye); const L = Math.hypot(...d); const r = V.norm(V.cross(d, [0, 1, 0])); const sway = [Math.sin(st.time * 0.31) * 0.012, Math.sin(st.time * 0.23 + 1) * 0.009];
-    let eye = V.add(st.eye, V.add(V.mul(r, (st.px * 0.11 + sway[0]) * L * 0.55 * st.par), [0, (-st.py * 0.075 + sway[1]) * L * 0.55 * st.par, 0])); eye = V.mix(eye, st.target, st.zoom * 0.45); const look = V.add(st.target, V.mul(r, st.px * portrait * 1.05 * st.par)); // a phone sees half the room — dragging turns the head eye[1] = Math.max(eye[1], 0.45); eye[2] = Math.min(eye[2], 2.42);
+    let eye = V.add(st.eye, V.add(V.mul(r, (st.px * 0.11 + sway[0]) * L * 0.55 * st.par), [0, (-st.py * 0.075 + sway[1]) * L * 0.55 * st.par, 0])); eye = V.mix(eye, st.target, st.zoom * 0.45);
+    eye[1] = Math.max(eye[1], 0.45); eye[2] = Math.min(eye[2], 2.42); // stay above the floor and in front of the back wall
+    const look = V.add(st.target, V.mul(r, st.px * portrait * 1.05 * st.par)); // a phone sees half the room — dragging turns the head
     const vfov = st.fov * Math.PI / 180; const hNeed = 2 * Math.atan(Math.tan(vfov / 2) * 1.6 * (1 - 0.5 * portrait)); const fov = asp < 1.6 * (1 - 0.5 * portrait) ? 2 * Math.atan(Math.tan(hNeed / 2) / asp) : vfov;
     return { eye, fov: Math.min(fov, 1.62), asp, ...viewProj(eye, look, Math.min(fov, 1.62), asp) };
   }

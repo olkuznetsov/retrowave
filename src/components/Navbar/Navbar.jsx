@@ -2,6 +2,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import { GAMES, CONSOLES } from '../../data/consoles';
+import MusicToggle from '../MusicToggle/MusicToggle';
 import styles from './Navbar.module.css';
 import { t, lang, setLang } from '../../i18n';
 
@@ -156,6 +157,8 @@ export default function Navbar({ onLoginClick }) {
             </button>
           )}
         </div>
+
+        <MusicToggle inHeader />
 
         {/* Mobile menu toggle */}
         <button

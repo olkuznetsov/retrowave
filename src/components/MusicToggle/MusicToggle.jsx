@@ -2,15 +2,17 @@ import { useMusic } from '../../hooks/useMusic';
 import styles from './MusicToggle.module.css';
 import { t } from '../../i18n';
 
-export default function MusicToggle() {
+// Floats in the corner on a computer. On a phone it would cover the page, so there the header carries it (inHeader).
+export default function MusicToggle({ inHeader = false }) {
   const { isPlaying, volume, toggleMusic, changeVolume } = useMusic();
 
   return (
-    <div className={styles.container}>
+    <div className={`${styles.container} ${inHeader ? styles.inHeader : styles.floating}`}>
       <button
         className={`${styles.toggleBtn} ${isPlaying ? styles.playing : ''}`}
         onClick={toggleMusic}
         title={isPlaying ? t('Mute ambient music') : t('Play ambient music')}
+        aria-label={isPlaying ? t('Mute ambient music') : t('Play ambient music')}
       >
         {isPlaying ? (
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

@@ -12,7 +12,7 @@ export default function RoomBanner() {
       </picture>
       <span className={styles.text}>
         <b>{t('Enter the room')}</b>
-        <span>{t('A night room with a real TV: pick a console, and the game lights the walls.')}</span>
+        <span>{t('A night room with a real TV: pick a console and the game comes alive on its screen.')}</span>
       </span>
     </Link>
   );
