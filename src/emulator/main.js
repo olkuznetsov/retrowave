@@ -474,6 +474,10 @@ window.addEventListener('pagehide', flushInGameSaves);
 
 // ---------- EmulatorJS ----------
 
+// One core runs several Sega machines, and EmulatorJS picks the on-screen buttons by core: all of them got the
+// Master System's two buttons and no Start, so on a phone a Genesis game couldn't be started
+const PAD = { genesis: 'segaMD', segacd: 'segaCD', '32x': 'sega32x', gg: 'segaGG' };
+
 function configureEmulator() {
   const core = params.get('core') || 'fceumm';
   Object.assign(window, {
@@ -498,6 +502,7 @@ function configureEmulator() {
     },
     // Multi-threaded cores (PSP/PPSSPP) — needs this page cross-origin isolated (public/_headers)
     EJS_threads: Boolean(getConsole(consoleId)?.threads),
+    ...(PAD[consoleId] ? { EJS_controlScheme: PAD[consoleId] } : {}),
     EJS_onSaveState: saveState,
     EJS_onLoadState: loadState,
     EJS_onGameStart: onGameStart,

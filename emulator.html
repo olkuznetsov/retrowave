@@ -42,6 +42,16 @@
     #mobile-bar button.on { border-color: #ff8cc8; color: #ff8cc8; }
     #mb-crt { font-size: 12px !important; letter-spacing: 0.5px; }
 
+    /* On-screen speed buttons: EmulatorJS makes them 50px wide, the Ukrainian words are longer */
+    #game .b_speed_fast, #game .b_speed_rewind, #game .b_speed_slow { font-size: 13px !important; white-space: nowrap; }
+    #game .b_speed_fast { left: -48px !important; width: 64px; }
+    #game .b_speed_rewind { left: 24px !important; width: 58px; }
+    #game .b_speed_slow { left: 90px !important; width: 82px; }
+    /* Six Sega buttons on the narrowest phones: smaller, so they stay off the D-pad */
+    @media (max-width: 350px) {
+      #game .ejs_virtualGamepad_right:has(.cs_segaMD, .cs_segaCD, .cs_sega32x, .cs_segaSaturn) { transform: scale(0.8); transform-origin: right bottom; }
+    }
+
     /* Short hints mid-screen — in portrait that's the empty strip between picture and gamepad (turn the phone, add to Home Screen) */
     #hint {
       position: fixed;
