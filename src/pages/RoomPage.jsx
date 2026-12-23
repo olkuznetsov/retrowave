@@ -24,7 +24,7 @@ export default function RoomPage() {
   const [progress, setProgress] = useState(0); const [ready, setReady] = useState(false); const [failed, setFailed] = useState(null);
   const [hover, setHover] = useState(null); const [picked, setPicked] = useState(null); const [playing, setPlaying] = useState(null);
   const [loadingText, setLoadingText] = useState(null); const [lamp, setLamp] = useState(true); const [neon, setNeon] = useState(0); const [rain, setRain] = useState(false); const [view, setView] = useState(0); const [arcade, setArcade] = useState(false); const [keys, setKeys] = useState(false);
-  const [lite, setLite] = useState(() => { try { return localStorage.getItem('retrowave:room-lite') === '1'; } catch { return false; } }); const [hint, setHint] = useState(true);
+  const [lite, setLite] = useState(() => { try { return localStorage.getItem('retrowave:room-lite') === '1'; } catch { return false; } }); const [hint, setHint] = useState(true); const [asleep, setAsleep] = useState(false); const [fps, setFps] = useState(null);
   const live = useRef({}); // the latest state for handlers that outlive a render
   useEffect(() => { Object.assign(live.current, { playing, picked, view, arcade }); });
 
@@ -98,6 +98,20 @@ export default function RoomPage() {
     return () => { r.arcade(null); r.quiet(false); r.fly('sofa'); window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); el.removeEventListener('pointerdown', drag); el.removeEventListener('pointermove', drag); window.removeEventListener('pointerup', up); };
   }, [arcade]);
 
+  // iPhone holds the game (its sound may only start inside a touch) until a finger lands: say so instead of a black screen
+  useEffect(() => {
+    if (!playing || !TOUCH) return undefined;
+    const id = setInterval(() => { const e = frame.current?.contentWindow?.EJS_emulator; const a = e?.Module?.AL?.currentCtx?.audioCtx; setAsleep(Boolean(e?.started && a && a.state === 'suspended')); }, 200);
+    return () => { clearInterval(id); setAsleep(false); };
+  }, [playing]);
+
+  // /room?fps — how fast the game and the room run on this device
+  useEffect(() => {
+    if (!new URLSearchParams(window.location.search).has('fps')) return undefined; let n = 0; let id; let last = performance.now(); let frames = 0;
+    const step = (now) => { n++; if (now - last > 2000) { const g = frame.current?.contentWindow?.EJS_emulator?.gameManager; let f = 0; try { f = g?.getFrameNum() || 0; } catch { /* closing */ } const s = (now - last) / 1000; setFps(`${f ? `game ${Math.round((f - frames) / s)} · ` : ''}room ${Math.round(n / s)} · ${canvas.current?.width}×${canvas.current?.height}`); frames = f; n = 0; last = now; } id = requestAnimationFrame(step); };
+    id = requestAnimationFrame(step); return () => cancelAnimationFrame(id);
+  }, []);
+
   const input = useCallback((id, value) => { try { frame.current?.contentWindow?.EJS_emulator?.gameManager?.simulateInput(0, id, value); } catch { /* the player is closing */ } }, []);
   const busy = TOUCH && (playing || arcade); // a phone in a game: only what the game needs
 
@@ -165,6 +179,8 @@ export default function RoomPage() {
           )}
           {playing && keys && !loadingText && <p className={styles.keys}><kbd>← ↑ ↓ →</kbd> <kbd>Z</kbd> <kbd>X</kbd> <kbd>A</kbd> <kbd>S</kbd> · <kbd>Enter</kbd> Start · <kbd>V</kbd> Select</p>}
           {playing && TOUCH && !loadingText && <TouchPad key={playing.game.id} consoleId={playing.consoleId} onInput={input} />}
+          {playing && asleep && !loadingText && <p className={styles.wake}>{t('Tap to start')}</p>}
+          {fps && <p className={styles.fps}>{fps}</p>}
           {playing && loadingText && <p className={styles.loading}>{loadingText}</p>}
           {arcade && <p className={styles.keys}>{TOUCH ? t('Drag to fly — stars throw themselves, the tail cuts') : t('Arrows to fly, Space to throw stars. Swing the tail — it cuts!')}</p>}
           <nav className={`${styles.tools} ${cd ? styles.under : ''} ${busy ? styles.busy : ''}`}>

@@ -51,6 +51,7 @@ export default {
   'Camera': 'Камера',
   'Turn off': 'Вимкнути',
   'Full screen': 'На весь екран',
+  'Tap to start': 'Торкніться, щоб почати',
   'The game did not start': 'Гра не запустилася',
   "This browser can't draw the room": 'Цей браузер не може намалювати кімнату',
   'It needs WebGL 2. Everything else on the site works as usual.': 'Потрібен WebGL 2. Решта сайту працює як завжди.',

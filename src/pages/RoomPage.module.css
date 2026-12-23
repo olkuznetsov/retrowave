@@ -60,3 +60,6 @@
 }
 @media (prefers-reduced-motion: reduce) { .panel, .hint { animation: none; } }
 @media (orientation: landscape) and (max-height: 500px) { .busy { left: auto; right: calc(env(safe-area-inset-right) + 14px); top: 10px; bottom: auto; transform: none; } .keys { bottom: 14px; } }
+.wake { position: absolute; left: 50%; top: 29%; transform: translate(-50%, -50%); margin: 0; padding: 12px 22px; border-radius: 12px; background: rgba(255, 79, 168, 0.88); color: #1a0512; font: 600 1.2rem var(--font-heading); white-space: nowrap; pointer-events: none; }
+@media (orientation: landscape) { .wake { top: 50%; } }
+.fps { position: absolute; right: 16px; top: calc(env(safe-area-inset-top) + 56px); margin: 0; padding: 3px 9px; border-radius: 6px; background: rgba(0, 0, 0, 0.6); font: 0.8rem monospace; pointer-events: none; }
