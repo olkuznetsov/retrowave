@@ -27,7 +27,10 @@ const params = new URLSearchParams(window.location.search);
 // On the TV in the 3D room (?tv=1): the room copies this page's canvas every frame, so keep the drawn picture
 // around, and don't render at Retina size — a CRT shows 240 lines anyway
 if (params.get('tv')) {
-  Object.defineProperty(window, 'devicePixelRatio', { get: () => 1 });
+  // tv=2, phones: the page lies on the TV's glass and is looked at directly, so it stays sharper and shows nothing but the game
+  if (params.get('tv') === '2') document.documentElement.classList.add('on-glass');
+  const ratio = params.get('tv') === '2' ? Math.min(window.devicePixelRatio || 1, 2) : 1;
+  Object.defineProperty(window, 'devicePixelRatio', { get: () => ratio });
   const getContext = HTMLCanvasElement.prototype.getContext;
   HTMLCanvasElement.prototype.getContext = function patched(type, attrs) {
     return getContext.call(this, type, /webgl/.test(type) ? { ...attrs, preserveDrawingBuffer: true } : attrs);

@@ -60,7 +60,7 @@ function decodeMesh(raw, nv, ni) {
   return { vb, ix };
 }
 
-export async function createRoom(canvas, { onProgress, onHover, onPick, quality, beep } = {}) {
+export async function createRoom(canvas, { onProgress, onHover, onPick, onLost, quality, beep } = {}) {
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance', depth: false });
   if (!gl) throw new Error('webgl2');
   if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) throw new Error('hdr');
@@ -168,7 +168,7 @@ export async function createRoom(canvas, { onProgress, onHover, onPick, quality,
     const a = 1 - Math.exp(-dt * st.k); const asp = W / H; const portrait = clamp((1.25 - asp) / 0.8, 0, 1);
     st.eye = V.mix(st.eye, st.eyeT || st.eye, a); st.target = V.mix(st.target, st.targetT || st.target, a); st.fov += (st.fovT - st.fov) * a; st.par += (st.parT - st.par) * a; st.zoom += (st.zoomT - st.zoom) * (1 - Math.exp(-dt * 5));
     st.px += (st.mx - st.px) * (1 - Math.exp(-dt * 3)); st.py += (st.my - st.py) * (1 - Math.exp(-dt * 3));
-    const d = V.sub(st.target, st.eye); const L = Math.hypot(...d); const r = V.norm(V.cross(d, [0, 1, 0])); const sway = [Math.sin(st.time * 0.31) * 0.012, Math.sin(st.time * 0.23 + 1) * 0.009];
+    const d = V.sub(st.target, st.eye); const L = Math.hypot(...d); const r = V.norm(V.cross(d, [0, 1, 0])); const sway = st.direct ? [0, 0] : [Math.sin(st.time * 0.31) * 0.012, Math.sin(st.time * 0.23 + 1) * 0.009];
     let eye = V.add(st.eye, V.add(V.mul(r, (st.px * 0.11 + sway[0]) * L * 0.55 * st.par), [0, (-st.py * 0.075 + sway[1]) * L * 0.55 * st.par, 0])); eye = V.mix(eye, st.target, st.zoom * 0.45);
     eye[1] = Math.max(eye[1], 0.45); eye[2] = Math.min(eye[2], 2.42); // stay above the floor and in front of the back wall
     const look = V.add(st.target, V.mul(r, st.px * portrait * 1.05 * st.par)); // a phone sees half the room — dragging turns the head
@@ -193,14 +193,13 @@ export async function createRoom(canvas, { onProgress, onHover, onPick, quality,
   function frame(now) {
     if (!st.run) return; requestAnimationFrame(frame);
     if (document.hidden) { st.last = now; return; }
+    // Phones: the game itself lies on the TV's glass (see direct()), the room behind it is almost still — 15 pictures a second will do
+    if (st.direct && now - st.flown > 3500 && now - (st.last || 0) < 60) return;
     if (st.skip && (st.odd = !st.odd)) return; // a very busy computer: the game keeps every frame, the room takes every other one
     const dt = Math.min(0.1, (now - (st.last || now)) / 1000); st.last = now; st.time += dt; draw(dt);
     // hold the frame rate: trade resolution, not smoothness — and win it back when there is room (each failed try waits longer)
     stats.ms += (dt * 1000 - stats.ms) * 0.05;
-    if (st.locked || ++stats.frames < 90) return;
-    // Phones: copying the game's picture to the TV makes Safari wait for the GPU (5 ms), and the game runs only as fast as this
-    // page. So the first thing to give is every other copy — the game keeps its 60, and the room stays sharp
-    if (small && st.source && !st.half && stats.ms > 17.6) { st.half = true; stats.ms = 16.7; stats.frames = 0; return; }
+    if (st.locked || st.direct || ++stats.frames < 90) return;
     if (stats.ms > 26 && samples <= 2 && scale <= 0.451 && !st.skip) { st.skip = true; stats.frames = -600; return; }
     if (st.skip) { if (stats.ms < 35) st.skip = false; stats.frames = 0; return; }
     if (stats.ms > 21 && (samples > 2 || scale > 0.45)) {
@@ -214,14 +213,14 @@ export async function createRoom(canvas, { onProgress, onHover, onPick, quality,
     st.power = st.powerT > st.power ? Math.min(st.powerT, st.power + dt / 0.9) : Math.max(st.powerT, st.power - dt / 0.35); st.snow = Math.max(0, st.snow - dt * 1.6); ease('mix', st.mixT, 14); ease('lamp', st.lampT, 5); ease('fade', st.fadeT, 1.6); ease('purr', st.purrT, 2); ease('ev', st.evT ?? st.ev, 1.5); ease('tail', st.source ? 1 : 0, 1.4); ease('hoverK', st.hoverT ?? 0, 9); ease('neon', st.neonT, 8);
     if (st.purrT > 0 && t > st.purrEnd) st.purrT = 0;
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.bindVertexArray(empty);
-    if (st.source && !(st.half && (st.copy = !st.copy))) { try { const c = st.source(); if (c && c.width > 1) { bind(0, gameT); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); } } catch { /* the player page is reloading */ } }
+    if (st.source && (!st.direct || (st.copy = (st.copy || 0) - dt) <= 0)) { st.copy = 0.35; try { const c = st.source(); if (c && c.width > 1) { bind(0, gameT); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); } } catch { /* the player page is reloading */ } }
     st.arc = (st.arc || 0) + dt; if (st.arcade || (st.arc > 1 / 30 && !st.source && !st.lite) || !st.arcShown) { st.arcShown = true; kite.step(st.arc, st.arcade); st.arc = 0; bind(0, arcT); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, kite.canvas); gl.generateMipmap(gl.TEXTURE_2D); }
     gl.useProgram(P.tv); gl.uniform1f(U.tv.time, t); gl.uniform1f(U.tv.gameMix, st.mix); gl.uniform1f(U.tv.snow, st.snow); gl.uniform1f(U.tv.power, st.power); bind(0, gameT); bind(1, noise); quad(P.tv, tvF.f, 640, 480); bind(0, tvF.t); gl.generateMipmap(gl.TEXTURE_2D);
     // neon tubes: mains hum, and a stutter while they strike
     const strike = (n, o) => { const x = st.neon; if (x > 0.985) return 1 - 0.035 * Math.max(0, Math.sin(t * 13 + o) * Math.sin(t * 3.1 + o * 2)); if (x < 0.02) return 0; return Math.sin(t * 47 + o * 3) * Math.sin(t * 31 + o) > 0.35 - x ? x : x * 0.12; };
     const nA = V.mul(hue(st.hueA, 0.93), 5.2 * strike(0, 0)); const nB = V.mul(hue(st.hueB, 0.95), 4.6 * strike(1, 4));
     const lava = [1, 1, 1].map((x) => x * (0.985 + 0.015 * Math.sin(t * 0.7))); const lampC = V.mul([1, 0.60, 0.30], 5 * st.lamp); const moon = [0.42, 0.60, 1.35];
-    const cur = liF[st.li]; const nxt = liF[1 - st.li]; st.li = 1 - st.li; gl.useProgram(P.lights); gl.uniform3fv(U.lights.lamps, [...nA, ...nB, ...lampC, ...moon, ...lava]); gl.uniform1f(U.lights.tvGain, TVG); gl.uniform1f(U.lights.ease, 1 - Math.exp(-dt * 26)); bind(0, tvF.t); bind(1, cur.t); quad(P.lights, nxt.f, 9, 1);
+    const cur = liF[st.li]; const nxt = liF[1 - st.li]; st.li = 1 - st.li; gl.useProgram(P.lights); gl.uniform3fv(U.lights.lamps, [...nA, ...nB, ...lampC, ...moon, ...lava]); gl.uniform1f(U.lights.tvGain, TVG); gl.uniform1f(U.lights.ease, 1 - Math.exp(-dt * (st.direct ? 5 : 26))); bind(0, tvF.t); bind(1, cur.t); quad(P.lights, nxt.f, 9, 1);
     bind(0, prT, gl.TEXTURE_2D_ARRAY); bind(1, nxt.t); quad(P.probe, pbF.f, 256, 256); bind(0, pbF.t); gl.generateMipmap(gl.TEXTURE_2D);
     // lamps → one light map, 1/8 of it per frame while something is changing (the mains hum of the tubes is left out)
     const lampsNow = [...V.mul(hue(st.hueA, 0.93), 5.2 * (st.neon > 0.985 ? 0.985 : strike(0, 0))), ...V.mul(hue(st.hueB, 0.95), 4.6 * (st.neon > 0.985 ? 0.985 : strike(1, 4))), ...lampC, ...moon, 1, 1, 1];
@@ -256,11 +255,12 @@ export async function createRoom(canvas, { onProgress, onHover, onPick, quality,
   const ev = {
     pointermove: (e) => { const b = canvas.getBoundingClientRect(); st.fx = (e.clientX - b.left) / b.width * 2 - 1; st.fy = (e.clientY - b.top) / b.height * 2 - 1; st.pointer = true;
       // a finger drags the room itself, and the view stays where it was left; the arcade's game needs a still head
-      if (e.pointerType === 'touch') { st.touch = true; if (down && !st.arcade) st.mx = clamp(held - (e.clientX - down[0]) / b.width * 2.2, -1.25, 1.25); return; }
+      if (e.pointerType === 'touch') { st.touch = true; if (down && !st.arcade && !st.direct) st.mx = clamp(held - (e.clientX - down[0]) / b.width * 2.2, -1.25, 1.25); return; }
       st.mx = (e.clientX - b.left) / b.width * 2 - 1; st.my = (e.clientY - b.top) / b.height * 2 - 1; const n = pick(e.clientX, e.clientY); setHover(n); onHover?.(n); },
     pointerdown: (e) => { down = [e.clientX, e.clientY]; held = st.mx; }, pointerup: (e) => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 9) onPick?.(pick(e.clientX, e.clientY)); down = null; },
     wheel: (e) => { e.preventDefault(); st.zoomT = clamp(st.zoomT - e.deltaY * 0.0012, 0, 1); }, pointerleave: (e) => { if (e.pointerType !== 'touch') st.mx = st.my = 0; st.pointer = false; setHover(null); onHover?.(null); },
   };
+  canvas.addEventListener('webglcontextlost', () => { if (st.run) { st.run = false; onLost?.(); } });
   for (const [k, f] of Object.entries(ev)) canvas.addEventListener(k, f, { passive: k !== 'wheel' });
   function setHover(n) { st.catHover = n === 'cat'; if (n && n !== 'cat' && n !== 'tv' && n !== 'window' && n !== st.noHover && !st.quiet) { st.hover = id[n]; st.hoverT = 1; } else st.hoverT = 0; }
 
@@ -268,13 +268,17 @@ export async function createRoom(canvas, { onProgress, onHover, onPick, quality,
     intro: { eye: [0.55, 1.42, 2.4], target: [0, 1.05, -1.6], fov: 52, k: 9 }, sofa: { eye: [0, 1.24, 2.2], target: [0, 1.06, -1.6], fov: 47, k: 1.5 }, tv: { eye: [0, 0.93, -0.02], target: [0, 0.885, -1.5], fov: 34, k: 1.9, par: 0.35, ev: 2.2 },
     hand: { eye: [0, 0.70, -0.2], target: [0, 0.62, -1.5], fov: 34, k: 1.9, par: 0.3, ev: 2.3 }, side: { eye: [0, 0.90, -0.33], target: [0, 0.875, -1.5], fov: 34, k: 1.9, par: 0.3, ev: 2.2 }, play: { eye: [0, 0.99, 0.62], target: [0, 0.925, -1.5], fov: 34, k: 1.7, par: 0.5, ev: 2.4 }, cat: { eye: [-0.40, 1.40, -0.88], target: [-0.09, 1.265, -1.6], fov: 31, k: 1.9, par: 0.35, ev: 2.7 }, arcade: { eye: [1.255, 1.36, -0.345], target: [1.82, 1.19, -1.075], fov: 40, k: 2, par: 0.4, ev: 2.7 }, window: { eye: [-0.75, 1.45, -0.35], target: [-2.5, 1.5, -0.72], fov: 46, k: 1.6, par: 0.8, ev: 3.2 }, cinema: { eye: [-0.95, 0.98, 1.1], target: [0.12, 0.86, -1.5], fov: 40, k: 1.6, par: 0.6 },
   };
-  function fly(name, over) { let v = VIEWS[name]; if (!v) { const o = byName[name]; const c = V.mul(V.add(o.lo, o.hi), 0.5); const size = Math.max(o.hi[0] - o.lo[0], (o.hi[1] - o.lo[1]) * 1.25); const d = size * (name === 'arcade' ? 1.25 : 2.35) + 0.14; const side = clamp(-c[0] * 0.55, -0.5, 0.5); const dir = V.norm([side, name.startsWith('gb') ? 0.12 : name === 'arcade' ? 0.12 : 0.62, 1]); v = { eye: V.add(c, V.mul(dir, d)), target: V.add(c, [size * (W > H ? 0.42 : 0), W > H ? 0 : -size * 0.55, 0]), fov: 38, k: 2.3, par: 0.5, ev: name === 'arcade' ? 2.8 : name === 'lava' ? 2.4 : name.startsWith('gb') ? 3.4 : 4.4 }; } v = { ...v, ...over }; st.eyeT = v.eye; st.targetT = v.target; st.fovT = v.fov; st.k = v.k; st.parT = v.par ?? 1; st.evT = v.ev ?? 2.6; st.zoomT = 0; if (st.touch) st.mx = st.my = 0; if (v.cut) { st.eye = v.eye; st.target = v.target; st.fov = v.fov; st.par = st.parT; st.ev = st.evT; } }
+  function fly(name, over) { st.flown = performance.now(); let v = VIEWS[name]; if (!v) { const o = byName[name]; const c = V.mul(V.add(o.lo, o.hi), 0.5); const size = Math.max(o.hi[0] - o.lo[0], (o.hi[1] - o.lo[1]) * 1.25); const d = size * (name === 'arcade' ? 1.25 : 2.35) + 0.14; const side = clamp(-c[0] * 0.55, -0.5, 0.5); const dir = V.norm([side, name.startsWith('gb') ? 0.12 : name === 'arcade' ? 0.12 : 0.62, 1]); v = { eye: V.add(c, V.mul(dir, d)), target: V.add(c, [size * (W > H ? 0.42 : 0), W > H ? 0 : -size * 0.55, 0]), fov: 38, k: 2.3, par: 0.5, ev: name === 'arcade' ? 2.8 : name === 'lava' ? 2.4 : name.startsWith('gb') ? 3.4 : 4.4 }; } v = { ...v, ...over }; st.eyeT = v.eye; st.targetT = v.target; st.fovT = v.fov; st.k = v.k; st.parT = v.par ?? 1; st.evT = v.ev ?? 2.6; st.zoomT = 0; if (st.touch) st.mx = st.my = 0; if (v.cut) { st.eye = v.eye; st.target = v.target; st.fov = v.fov; st.par = st.parT; st.ev = st.evT; } }
 
   fly('intro', { cut: true });
   onProgress?.(1); requestAnimationFrame(frame);
   return {
     fly, pick, screenPos, stats, state: st, objects: byName, small,
-    setSource(fn) { st.source = fn; st.half = false; if (fn) { stats.ms = 16.7; stats.frames = 0; } st.mixT = fn ? 1 : 0; st.snow = 1; if (fn) st.powerT = 1; },
+    /** Phones: copying the game into the 3D picture every frame is too slow (and iPhone may take the graphics away). So the page
+        lays the game over the glass itself — screenRect() says where — and the room only takes the colour of its light from it */
+    direct(on) { st.direct = on; st.copy = 0; Object.assign(stats, { ms: 16.7, frames: 0 }); },
+    screenRect() { if (!cam) return null; const b = canvas.getBoundingClientRect(); const m = cam.vp; const at = (x, y) => { const z = -1.507; const w = m[3] * x + m[7] * y + m[11] * z + m[15]; return [((m[0] * x + m[4] * y + m[8] * z + m[12]) / w * 0.5 + 0.5) * b.width, (0.5 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w * 0.5) * b.height]; }; const p = at(-0.28, 1.075); const q = at(0.28, 0.655); return [p[0], p[1], q[0] - p[0], q[1] - p[1]]; },
+    setSource(fn) { st.source = fn; st.mixT = fn ? 1 : 0; st.snow = 1; if (fn) st.powerT = 1; },
     static(k = 1) { st.snow = k; }, power(on) { st.powerT = on ? 1 : 0; if (on) st.snow = Math.max(st.snow, 0.8); }, lamp(on) { st.lampT = on ? 1 : 0; }, neon(on) { st.neonT = on ? 1 : 0; }, hues(a, b) { st.hueA = a; st.hueB = b; },
     purr(sec = 6) { st.purrT = 1; st.purrEnd = st.time + sec; },
     /** Star Kite: input = { x, y, fire, to } while someone is playing, null = attract mode */ arcade(input) { if (input && !st.arcade) kite.start(); if (!input && st.arcade) kite.demo(); st.arcade = input; }, kite,

@@ -80,6 +80,8 @@
       padding-bottom: env(safe-area-inset-bottom);
     }
 
+    .on-glass .ejs_virtualGamepad_parent, .on-glass .ejs_virtualGamepad_open, .on-glass .ejs_menu_bar, .on-glass .ejs_message, .on-glass .ejs_popup_container { display: none !important; }
+
     /* Upright there is spare height: the picture starts below the quick bar, not under it */
     @media (orientation: portrait) { .phone #game { padding-top: calc(env(safe-area-inset-top) + 52px); } }
 

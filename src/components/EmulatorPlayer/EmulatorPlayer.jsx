@@ -85,7 +85,7 @@ export default function EmulatorPlayer({ game, consoleData, onExit }) {
     return `/emulator.html?${params.toString()}`;
   }, [consoleData.id, consoleData.core, consoleData.bios, consoleData.name, consoleData.extensions, game.own, game.id, game.rom, game.title, startState, shareId, searchParams]);
 
-  // On mobile: navigate directly to emulator.html (avoids iOS WebGL-in-iframe block)
+  // On mobile: navigate directly to emulator.html (iOS once refused WebGL in a frame; it doesn't any more, but a full page is still the lightest)
   useEffect(() => {
     if (fullPage) {
       window.location.replace(emulatorUrl); // no /play entry left in history to bounce back into

@@ -46,7 +46,9 @@ A single look at a model without the browser: `room/roombake cam 0,1200,1900,0,8
 
 - The game runs in the ordinary player (`emulator.html?…&tv=1`) in an almost transparent 640×480 frame; each frame the
   room copies its canvas to the TV texture. `tv=1` keeps the drawing buffer and turns off Retina scaling.
-- On phones a chosen game opens in the full-screen player instead (iOS has no WebGL in frames).
+- Phones: copying the game into the 3D picture costs Safari ~5 ms a frame, and on an iPhone 15 Pro the graphics were taken away
+  after half a minute. So there the player's frame itself lies on the TV's glass (`screenRect()`), under a CSS layer of scan lines;
+  the room is drawn 15 times a second and only takes the colour of its light from the game. Buttons: `src/room/TouchPad.jsx`.
 - Resolution drops by itself when frames take longer than 24 ms.
 - «Легша графіка» / Lighter graphics (`room.lite()`, remembered in `retrowave:room-lite`): 0.55 of the resolution, no MSAA, thin fur,
   no dust: 4-8 ms a frame instead of 20 on an Iris Plus 645.

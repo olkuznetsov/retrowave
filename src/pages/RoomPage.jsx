@@ -14,7 +14,7 @@ const playView = () => (!TOUCH ? 'play' : window.innerHeight > window.innerWidth
 const HUES = [[0.93, 0.075], [0.5, 0.9], [0.03, 0.55], [0.76, 0.48], [0.35, 0.13]]; // pairs for the two neon tubes
 
 const playerUrl = (consoleData, game) => `/emulator.html?${new URLSearchParams({
-  core: consoleData.core, console: consoleData.id, rom: game.rom, name: game.title, game: game.id, tv: '1',
+  core: consoleData.core, console: consoleData.id, rom: game.rom, name: game.title, game: game.id, tv: TOUCH ? '2' : '1',
   ...(consoleData.bios ? { bios: `${import.meta.env.VITE_R2_PUBLIC_URL || ''}/bios/${consoleData.bios}` } : {}),
 })}`;
 
@@ -48,6 +48,9 @@ export default function RoomPage() {
     if (name === 'lava') { setPicked(null); r.fly('lava', { k: 1.6 }); return; }
     back();
   }, [back, nextView]);
+  // The phone took the graphics away (too much for its memory): the game goes on in the plain player, not on a black page
+  const lostRef = useRef(null);
+  useEffect(() => { lostRef.current = () => { const p = live.current.playing; if (p) navigate(`/play/${p.consoleId}/${p.game.id}`, { replace: true }); else setFailed(new Error('context lost')); }; }, [navigate]);
   const pickRef = useRef(null);
   useEffect(() => { pickRef.current = pick; }, [pick]);
 
@@ -57,7 +60,7 @@ export default function RoomPage() {
       try {
         const { createRoom } = await import('../room/engine');
         if (dead) return;
-        r = await createRoom(canvas.current, { onProgress: (p) => !dead && setProgress(p), onHover: (n) => setHover(n), onPick: (n) => pickRef.current?.(n), beep: sound.beep });
+        r = await createRoom(canvas.current, { onProgress: (p) => !dead && setProgress(p), onHover: (n) => setHover(n), onPick: (n) => pickRef.current?.(n), onLost: () => { if (!dead) lostRef.current?.(); }, beep: sound.beep });
         if (dead) { r.dispose(); return; }
         room.current = r; if (import.meta.env.DEV) window.room = r;
         setReady(true); r.lamp(true); setTimeout(() => { if (dead) return; r.power(true); r.fly('sofa'); }, 700); setTimeout(() => !dead && r.neon(true), 1500);
@@ -101,14 +104,23 @@ export default function RoomPage() {
   // iPhone holds the game (its sound may only start inside a touch) until a finger lands: say so instead of a black screen
   useEffect(() => {
     if (!playing || !TOUCH) return undefined;
-    const id = setInterval(() => { const e = frame.current?.contentWindow?.EJS_emulator; const a = e?.Module?.AL?.currentCtx?.audioCtx; setAsleep(Boolean(e?.started && a && a.state === 'suspended')); }, 200);
+    const id = setInterval(() => { const e = frame.current?.contentWindow?.EJS_emulator; const a = e?.Module?.AL?.currentCtx?.audioCtx; setAsleep(Boolean(e?.started && a && a.state !== 'running')); }, 200);
     return () => { clearInterval(id); setAsleep(false); };
+  }, [playing]);
+
+  // Phones: keep the game exactly on the TV's glass while the camera flies
+  const glass = useRef(null);
+  useEffect(() => {
+    const r = room.current; if (!playing || !TOUCH || !r) return undefined; r.direct(true); let id; let was = '';
+    const step = () => { id = requestAnimationFrame(step); const b = r.screenRect(); if (!b || !frame.current || !glass.current) return; const key = b.map((v) => v.toFixed(1)).join(); if (key === was) return; was = key;
+      frame.current.style.transform = `translate(${b[0]}px, ${b[1]}px) scale(${b[2] / 360}, ${b[3] / 270})`; Object.assign(glass.current.style, { left: `${b[0]}px`, top: `${b[1]}px`, width: `${b[2]}px`, height: `${b[3]}px` }); };
+    step(); return () => { cancelAnimationFrame(id); r.direct(false); };
   }, [playing]);
 
   // /room?fps — how fast the game and the room run on this device
   useEffect(() => {
     if (!new URLSearchParams(window.location.search).has('fps')) return undefined; let n = 0; let id; let last = performance.now(); let frames = 0;
-    const step = (now) => { n++; if (now - last > 2000) { const g = frame.current?.contentWindow?.EJS_emulator?.gameManager; let f = 0; try { f = g?.getFrameNum() || 0; } catch { /* closing */ } const s = (now - last) / 1000; setFps(`${f ? `game ${Math.round((f - frames) / s)} · ` : ''}room ${Math.round(n / s)} · ${canvas.current?.width}×${canvas.current?.height}${room.current?.state.half ? ' · TV 30' : ''}`); frames = f; n = 0; last = now; } id = requestAnimationFrame(step); };
+    const step = (now) => { n++; if (now - last > 2000) { const g = frame.current?.contentWindow?.EJS_emulator?.gameManager; let f = 0; try { f = g?.getFrameNum() || 0; } catch { /* closing */ } const s = (now - last) / 1000; setFps(`${f ? `game ${Math.round((f - frames) / s)} · ` : ''}room ${Math.round(n / s)} · ${canvas.current?.width}×${canvas.current?.height}`); frames = f; n = 0; last = now; } id = requestAnimationFrame(step); };
     id = requestAnimationFrame(step); return () => cancelAnimationFrame(id);
   }, []);
 
@@ -156,7 +168,8 @@ export default function RoomPage() {
   return (
     <div className={styles.page}>
       <canvas ref={canvas} className={`${styles.canvas} ${hoverName ? styles.point : ''}`} aria-label={t('A night room with retro consoles and a TV')} />
-      {playing && <iframe key={`${playing.consoleId}/${playing.game.id}`} ref={frame} className={styles.frame} src={playerUrl(getConsole(playing.consoleId), playing.game)} title={playing.game.title} allow="gamepad; autoplay; fullscreen; screen-wake-lock" />}
+      {playing && <iframe key={`${playing.consoleId}/${playing.game.id}`} ref={frame} className={`${styles.frame} ${TOUCH ? styles.onGlass : ''} ${TOUCH && !loadingText && !asleep ? styles.lit : ''}`} src={playerUrl(getConsole(playing.consoleId), playing.game)} title={playing.game.title} allow="gamepad; autoplay; fullscreen; screen-wake-lock" />}
+      {playing && TOUCH && <div ref={glass} className={styles.glass} />}
       <div className={`${styles.curtain} ${ready ? styles.gone : ''}`} aria-hidden={ready}><div className={styles.word}>retrowave</div><div className={styles.bar}><i style={{ width: `${Math.round(progress * 100)}%` }} /></div></div>
       {ready && (
         <>
