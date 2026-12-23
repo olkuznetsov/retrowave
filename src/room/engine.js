@@ -198,6 +198,9 @@ export async function createRoom(canvas, { onProgress, onHover, onPick, quality,
     // hold the frame rate: trade resolution, not smoothness — and win it back when there is room (each failed try waits longer)
     stats.ms += (dt * 1000 - stats.ms) * 0.05;
     if (st.locked || ++stats.frames < 90) return;
+    // Phones: copying the game's picture to the TV makes Safari wait for the GPU (5 ms), and the game runs only as fast as this
+    // page. So the first thing to give is every other copy — the game keeps its 60, and the room stays sharp
+    if (small && st.source && !st.half && stats.ms > 17.6) { st.half = true; stats.ms = 16.7; stats.frames = 0; return; }
     if (stats.ms > 26 && samples <= 2 && scale <= 0.451 && !st.skip) { st.skip = true; stats.frames = -600; return; }
     if (st.skip) { if (stats.ms < 35) st.skip = false; stats.frames = 0; return; }
     if (stats.ms > 21 && (samples > 2 || scale > 0.45)) {
@@ -211,7 +214,7 @@ export async function createRoom(canvas, { onProgress, onHover, onPick, quality,
     st.power = st.powerT > st.power ? Math.min(st.powerT, st.power + dt / 0.9) : Math.max(st.powerT, st.power - dt / 0.35); st.snow = Math.max(0, st.snow - dt * 1.6); ease('mix', st.mixT, 14); ease('lamp', st.lampT, 5); ease('fade', st.fadeT, 1.6); ease('purr', st.purrT, 2); ease('ev', st.evT ?? st.ev, 1.5); ease('tail', st.source ? 1 : 0, 1.4); ease('hoverK', st.hoverT ?? 0, 9); ease('neon', st.neonT, 8);
     if (st.purrT > 0 && t > st.purrEnd) st.purrT = 0;
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.bindVertexArray(empty);
-    if (st.source) { try { const c = st.source(); if (c && c.width > 1) { bind(0, gameT); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); } } catch { /* the player page is reloading */ } }
+    if (st.source && !(st.half && (st.copy = !st.copy))) { try { const c = st.source(); if (c && c.width > 1) { bind(0, gameT); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); } } catch { /* the player page is reloading */ } }
     st.arc = (st.arc || 0) + dt; if (st.arcade || (st.arc > 1 / 30 && !st.source && !st.lite) || !st.arcShown) { st.arcShown = true; kite.step(st.arc, st.arcade); st.arc = 0; bind(0, arcT); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, kite.canvas); gl.generateMipmap(gl.TEXTURE_2D); }
     gl.useProgram(P.tv); gl.uniform1f(U.tv.time, t); gl.uniform1f(U.tv.gameMix, st.mix); gl.uniform1f(U.tv.snow, st.snow); gl.uniform1f(U.tv.power, st.power); bind(0, gameT); bind(1, noise); quad(P.tv, tvF.f, 640, 480); bind(0, tvF.t); gl.generateMipmap(gl.TEXTURE_2D);
     // neon tubes: mains hum, and a stutter while they strike
@@ -271,7 +274,7 @@ export async function createRoom(canvas, { onProgress, onHover, onPick, quality,
   onProgress?.(1); requestAnimationFrame(frame);
   return {
     fly, pick, screenPos, stats, state: st, objects: byName, small,
-    setSource(fn) { st.source = fn; st.mixT = fn ? 1 : 0; st.snow = 1; if (fn) st.powerT = 1; },
+    setSource(fn) { st.source = fn; st.half = false; if (fn) { stats.ms = 16.7; stats.frames = 0; } st.mixT = fn ? 1 : 0; st.snow = 1; if (fn) st.powerT = 1; },
     static(k = 1) { st.snow = k; }, power(on) { st.powerT = on ? 1 : 0; if (on) st.snow = Math.max(st.snow, 0.8); }, lamp(on) { st.lampT = on ? 1 : 0; }, neon(on) { st.neonT = on ? 1 : 0; }, hues(a, b) { st.hueA = a; st.hueB = b; },
     purr(sec = 6) { st.purrT = 1; st.purrEnd = st.time + sec; },
     /** Star Kite: input = { x, y, fire, to } while someone is playing, null = attract mode */ arcade(input) { if (input && !st.arcade) kite.start(); if (!input && st.arcade) kite.demo(); st.arcade = input; }, kite,

@@ -108,7 +108,7 @@ export default function RoomPage() {
   // /room?fps — how fast the game and the room run on this device
   useEffect(() => {
     if (!new URLSearchParams(window.location.search).has('fps')) return undefined; let n = 0; let id; let last = performance.now(); let frames = 0;
-    const step = (now) => { n++; if (now - last > 2000) { const g = frame.current?.contentWindow?.EJS_emulator?.gameManager; let f = 0; try { f = g?.getFrameNum() || 0; } catch { /* closing */ } const s = (now - last) / 1000; setFps(`${f ? `game ${Math.round((f - frames) / s)} · ` : ''}room ${Math.round(n / s)} · ${canvas.current?.width}×${canvas.current?.height}`); frames = f; n = 0; last = now; } id = requestAnimationFrame(step); };
+    const step = (now) => { n++; if (now - last > 2000) { const g = frame.current?.contentWindow?.EJS_emulator?.gameManager; let f = 0; try { f = g?.getFrameNum() || 0; } catch { /* closing */ } const s = (now - last) / 1000; setFps(`${f ? `game ${Math.round((f - frames) / s)} · ` : ''}room ${Math.round(n / s)} · ${canvas.current?.width}×${canvas.current?.height}${room.current?.state.half ? ' · TV 30' : ''}`); frames = f; n = 0; last = now; } id = requestAnimationFrame(step); };
     id = requestAnimationFrame(step); return () => cancelAnimationFrame(id);
   }, []);
 
